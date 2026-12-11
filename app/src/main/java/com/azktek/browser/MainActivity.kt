@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private val history = mutableListOf<String>()
     private val bookmarks = mutableListOf<String>()
     private var home = true
+    private var incognitoMode = false
     private val tabs = mutableListOf<String>()
     private var currentTab = 0
     private val VOICE = 401
@@ -578,6 +579,7 @@ class MainActivity : Activity() {
                 CookieManager.getInstance().flush()
                 CookieManager.getInstance().setAcceptCookie(false)
                 web.settings.domStorageEnabled = false
+                incognitoMode = true
                 web.clearCache(true)
                 web.clearHistory()
                 tabs.add(target)
@@ -640,7 +642,7 @@ class MainActivity : Activity() {
         val entries = arrayOf(
             "◷   History", "☆   Bookmarks", "↓   Downloads",
             "▣   Recent Tabs", "⚙   Settings", "＋   New tab",
-            if (web.settings.domStorageEnabled) "◉   Start Incognito mode" else "◉   Exit Incognito mode"
+            if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode"
         )
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -673,17 +675,19 @@ class MainActivity : Activity() {
                         4 -> showSettings()
                         5 -> newTab()
                         6 -> {
-                            if (web.settings.domStorageEnabled) {
+                            if (!incognitoMode) {
                                 CookieManager.getInstance().removeAllCookies(null)
                                 CookieManager.getInstance().flush()
                                 CookieManager.getInstance().setAcceptCookie(false)
                                 web.settings.domStorageEnabled = false
+                                incognitoMode = true
                                 web.clearCache(true)
                                 web.clearHistory()
                                 Toast.makeText(this, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
                             } else {
                                 CookieManager.getInstance().setAcceptCookie(true)
                                 web.settings.domStorageEnabled = true
+                                incognitoMode = false
                                 Toast.makeText(this, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
                             }
                         }
