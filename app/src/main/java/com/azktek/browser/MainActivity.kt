@@ -192,29 +192,13 @@ class MainActivity : Activity() {
             val linkType = hit.type == WebView.HitTestResult.ANCHOR_TYPE ||
                 hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
                 hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
-            val mediaType = hit.type == WebView.HitTestResult.IMAGE_TYPE
+            val mediaType = hit.type == WebView.HitTestResult.IMAGE_TYPE ||
+                hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
             if (target.isNullOrBlank() || !(linkType || mediaType)) {
-                Toast.makeText(this, "Long-press a video thumbnail or link", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Long-press a link or image", Toast.LENGTH_SHORT).show()
                 true
             } else {
-                val options = if (linkType) {
-                    arrayOf("Open in new tab", "Open here", "Copy link")
-                } else {
-                    arrayOf("Open media in new tab", "Open media here", "Copy media link")
-                }
-                AlertDialog.Builder(this)
-                    .setTitle(if (linkType) "Link options" else "Media options")
-                    .setItems(options) { _, choice ->
-                        when (choice) {
-                            0 -> openUrlInNewTab(target)
-                            1 -> { home = false; address.setText(target); web.loadUrl(target) }
-                            2 -> {
-                                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Link", target))
-                                Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }.show()
+                showYandexContextMenu(target, linkType, mediaType)
                 true
             }
         }
@@ -501,20 +485,228 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showMenu() {
-        val items = arrayOf("History", "Bookmarks", "Downloads", "Recent Tabs", "Settings", "Add bookmark", "New tab")
-        AlertDialog.Builder(this).setTitle("AZKTEK Browser").setItems(items) { _, which ->
-            when (which) {
-                0 -> showList("History", history)
-                1 -> showList("Bookmarks", bookmarks)
-                2 -> openDownloads()
-                3 -> showTabs()
-                4 -> showSettings()
-                5 -> { val u = web.url; if (u != null && !u.startsWith("about:")) { bookmarks.remove(u); bookmarks.add(0, u); prefs.edit().putStringSet("bookmarks", bookmarks.toSet()).apply(); Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show() } }
-                6 -> newTab()
+
+    private fun showYandexContextMenu(target: String, isLink: Boolean, isImage: Boolean) {
+        val entries = mutableListOf<Triple<String, String, Int>>()
+        if (isLink) {
+            entries.add(Triple("⊞", "Open in new tab", 0))
+            entries.add(Triple("▣", "Open in background", 1))
+            entries.add(Triple("◉", "Open in Incognito mode", 2))
+            entries.add(Triple("", "", -1))
+            entries.add(Triple("☆", "Add to bookmarks", 3))
+            entries.add(Triple("↗", "Copy link", 4))
+            entries.add(Triple("↓", "Save object from link", 5))
+            entries.add(Triple("♧", "Share link", 6))
+        }
+        if (isImage) {
+            if (isLink) entries.add(Triple("", "", -1))
+            entries.add(Triple("↓", "Save image", 7))
+            entries.add(Triple("◇", "Ask AI", 8))
+            entries.add(Triple("⌕", "Image search", 9))
+            entries.add(Triple("文", "Translate image", 10))
+            entries.add(Triple("▧", "Open image", 11))
+            entries.add(Triple("↗", "Copy image link", 12))
+            entries.add(Triple("♧", "Share image", 13))
+        }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(33, 33, 35))
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        entries.forEach { (glyph, label, action) ->
+            if (action == -1) {
+                content.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 65, 68)) },
+                    LinearLayout.LayoutParams(-1, dp(1)).apply {
+                        topMargin = dp(5); bottomMargin = dp(5)
+                    })
+            } else {
+                val item = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(20), 0, dp(16), 0)
+                    isClickable = true
+                    isFocusable = true
+                    setBackgroundResource(android.R.drawable.list_selector_background)
+                    setOnClickListener {
+                        contextPopup?.dismiss()
+                        performYandexContextAction(action, target)
+                    }
+                }
+                item.addView(TextView(this).apply {
+                    text = glyph
+                    textSize = 24f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE)
+                }, LinearLayout.LayoutParams(dp(48), dp(56)))
+                item.addView(TextView(this).apply {
+                    text = label
+                    textSize = 16f
+                    gravity = Gravity.CENTER_VERTICAL
+                    setTextColor(Color.WHITE)
+                    setPadding(dp(8), 0, 0, 0)
+                }, LinearLayout.LayoutParams(0, dp(56), 1f))
+                content.addView(item)
             }
-        }.show()
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(content)
+            background = rounded(Color.rgb(33, 33, 35), 18)
+            clipToOutline = true
+        }
+        contextPopup = PopupWindow(scroll, resources.displayMetrics.widthPixels - dp(56),
+            minOf(dp(entries.count { it.third != -1 } * 56 + 26), (resources.displayMetrics.heightPixels * 0.78f).toInt()), true).apply {
+            elevation = dp(12).toFloat()
+            isOutsideTouchable = true
+            setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
+            showAtLocation(root, Gravity.CENTER, 0, 0)
+        }
     }
+
+    private var contextPopup: PopupWindow? = null
+
+    private fun performYandexContextAction(action: Int, target: String) {
+        when (action) {
+            0 -> openUrlInNewTab(target)
+            1 -> {
+                tabs.add(target)
+                Toast.makeText(this, "Opened in background", Toast.LENGTH_SHORT).show()
+            }
+            2 -> {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                CookieManager.getInstance().setAcceptCookie(false)
+                web.settings.domStorageEnabled = false
+                web.clearCache(true)
+                web.clearHistory()
+                tabs.add(target)
+                currentTab = tabs.lastIndex
+                home = false
+                address.setText(target)
+                web.loadUrl(target)
+                Toast.makeText(this, "Incognito session started", Toast.LENGTH_SHORT).show()
+            }
+            3 -> {
+                bookmarks.remove(target); bookmarks.add(0, target)
+                prefs.edit().putStringSet("bookmarks", bookmarks.toSet()).apply()
+                Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show()
+            }
+            4, 12 -> {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Link", target))
+                Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+            }
+            5, 7 -> downloadFromContext(target)
+            6, 13 -> shareContextTarget(target, if (action == 13) "Share image" else "Share link")
+            8 -> shareContextTarget(target, "Ask AI about this image")
+            9 -> navigate("https://lens.google.com/uploadbyurl?url=" + Uri.encode(target))
+            10 -> {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, target)
+                }
+                startActivity(Intent.createChooser(send, "Translate image with"))
+            }
+            11 -> { home = false; address.setText(target); web.loadUrl(target) }
+        }
+    }
+
+    private fun downloadFromContext(target: String) {
+        try {
+            val request = DownloadManager.Request(Uri.parse(target))
+            request.setTitle(URLUtil.guessFileName(target, null, null))
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            val cookie = CookieManager.getInstance().getCookie(target)
+            if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
+            request.setAllowedOverMetered(true)
+            request.setAllowedOverRoaming(true)
+            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Unable to download this item", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun shareContextTarget(target: String, title: String) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, target)
+        }
+        startActivity(Intent.createChooser(send, title))
+    }
+
+    private fun showMenu() {
+        val entries = arrayOf(
+            "◷   History", "☆   Bookmarks", "↓   Downloads",
+            "▣   Recent Tabs", "⚙   Settings", "＋   New tab",
+            if (web.settings.domStorageEnabled) "◉   Start Incognito mode" else "◉   Exit Incognito mode"
+        )
+        val panelView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(8))
+            background = rounded(Color.rgb(33, 33, 35), 18)
+        }
+        panelView.addView(TextView(this).apply {
+            text = "AZKTEK Browser"
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(12), dp(18), dp(16))
+        })
+        entries.forEachIndexed { index, label ->
+            val row = TextView(this).apply {
+                text = label
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(22), 0, dp(18), 0)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener {
+                    menuPopup?.dismiss()
+                    when (index) {
+                        0 -> showList("History", history)
+                        1 -> showList("Bookmarks", bookmarks)
+                        2 -> openDownloads()
+                        3 -> showTabs()
+                        4 -> showSettings()
+                        5 -> newTab()
+                        6 -> {
+                            if (web.settings.domStorageEnabled) {
+                                CookieManager.getInstance().removeAllCookies(null)
+                                CookieManager.getInstance().flush()
+                                CookieManager.getInstance().setAcceptCookie(false)
+                                web.settings.domStorageEnabled = false
+                                web.clearCache(true)
+                                web.clearHistory()
+                                Toast.makeText(this, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
+                            } else {
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                web.settings.domStorageEnabled = true
+                                Toast.makeText(this, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }
+            }
+            panelView.addView(row, LinearLayout.LayoutParams(-1, dp(54)))
+        }
+        val scroll = ScrollView(this).apply {
+            addView(panelView)
+            background = rounded(Color.rgb(33, 33, 35), 18)
+            clipToOutline = true
+        }
+        menuPopup = PopupWindow(scroll, resources.displayMetrics.widthPixels - dp(40),
+            minOf(dp(8 + 64 + entries.size * 54), (resources.displayMetrics.heightPixels * 0.82f).toInt()), true).apply {
+            elevation = dp(12).toFloat()
+            isOutsideTouchable = true
+            setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
+            showAtLocation(root, Gravity.CENTER, 0, 0)
+        }
+    }
+
+    private var menuPopup: PopupWindow? = null
     private fun showList(title: String, list: List<String>) {
         if (list.isEmpty()) { AlertDialog.Builder(this).setTitle(title).setMessage("Nothing here yet").setPositiveButton("OK", null).show(); return }
         AlertDialog.Builder(this).setTitle(title).setItems(list.toTypedArray()) { _, i -> navigate(list[i]) }
