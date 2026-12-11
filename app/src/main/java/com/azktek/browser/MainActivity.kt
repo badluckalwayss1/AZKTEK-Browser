@@ -69,19 +69,125 @@ class MainActivity : Activity() {
             android.Manifest.permission.ACCESS_FINE_LOCATION
         ).filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (needed.isEmpty()) return
-        AlertDialog.Builder(this)
-            .setTitle("AZKTEK permissions")
-            .setMessage(
-                "Allow microphone access for voice search and compatible website voice features. " +
-                "Allow location access for GPS and location-aware websites. " +
-                "You can deny either permission and continue browsing, or enable it later in Android Settings. " +
-                "Audio playback does not require a separate permission."
-            )
-            .setPositiveButton("Continue") { _, _ ->
-                requestPermissions(needed.toTypedArray(), INITIAL_PERMISSIONS)
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(18))
+            background = rounded(Color.rgb(36, 36, 40), 26)
+            elevation = dp(18).toFloat()
+        }
+        card.addView(TextView(this).apply {
+            text = "AZKTEK permissions"
+            textSize = 21f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Color.WHITE)
+            setPadding(0, 0, 0, dp(12))
+        })
+        card.addView(TextView(this).apply {
+            text = "Give AZKTEK access to the features you want to use."
+            textSize = 14f
+            setTextColor(Color.rgb(190, 190, 198))
+            setPadding(0, 0, 0, dp(16))
+        })
+
+        fun permissionRow(symbol: String, title: String, detail: String) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(11), dp(12), dp(11))
+                background = rounded(Color.rgb(47, 47, 52), 17)
             }
-            .setNegativeButton("Not now", null)
-            .show()
+            val icon = TextView(this).apply {
+                text = symbol
+                textSize = 21f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(230, 195, 112))
+                background = rounded(Color.rgb(62, 57, 49), 14)
+            }
+            row.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)))
+            val labels = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, 0, 0)
+            }
+            labels.addView(TextView(this).apply {
+                text = title
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+            })
+            labels.addView(TextView(this).apply {
+                text = detail
+                textSize = 12f
+                setTextColor(Color.rgb(174, 174, 183))
+                setPadding(0, dp(3), 0, 0)
+            })
+            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(row)
+        }
+        permissionRow("🎙", "Microphone", "Voice search and supported websites")
+        val gap = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(9)) }
+        card.addView(gap)
+        permissionRow("⌖", "Location", "GPS and location-aware websites")
+        card.addView(TextView(this).apply {
+            text = "You can deny access and keep browsing. Change permissions later in Android Settings. Audio playback does not need a separate permission."
+            textSize = 12f
+            setTextColor(Color.rgb(165, 165, 174))
+            setPadding(dp(2), dp(15), dp(2), dp(8))
+        })
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        val later = TextView(this).apply {
+            text = "NOT NOW"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(196, 196, 204))
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+        }
+        val continueButton = TextView(this).apply {
+            text = "CONTINUE"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(24, 24, 26))
+            background = rounded(Color.rgb(226, 190, 105), 24)
+            setPadding(dp(20), dp(13), dp(20), dp(13))
+        }
+        actions.addView(later)
+        val actionGap = View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) }
+        actions.addView(actionGap)
+        actions.addView(continueButton)
+        card.addView(actions)
+
+        val dialog = Dialog(this)
+        dialog.setContentView(card)
+        dialog.setCancelable(true)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            val width = (resources.displayMetrics.widthPixels * 0.90f).toInt()
+            setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.68f)
+            attributes = attributes.apply {
+                gravity = Gravity.CENTER
+                dimAmount = 0.68f
+            }
+        }
+        later.setOnClickListener { dialog.dismiss() }
+        continueButton.setOnClickListener {
+            dialog.dismiss()
+            requestPermissions(needed.toTypedArray(), INITIAL_PERMISSIONS)
+        }
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.90f).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT
+        )
     }
 
     override fun onRequestPermissionsResult(
