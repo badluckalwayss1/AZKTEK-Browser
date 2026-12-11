@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var web: WebView
     private lateinit var status: TextView
+    private lateinit var searchRow: LinearLayout
     private val prefs by lazy { getSharedPreferences("azktek", MODE_PRIVATE) }
     private val history = mutableListOf<String>()
     private val bookmarks = mutableListOf<String>()
@@ -227,7 +228,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(1), dp(12), dp(1))
         }
 
-        val searchRow = LinearLayout(this).apply {
+        searchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(5), dp(12), dp(5))
         }
@@ -335,8 +336,15 @@ class MainActivity : Activity() {
     private fun navigate(raw: String) {
         val s = raw.trim()
         if (s.isEmpty()) return
+        val engine = prefs.getString("engine", "google") ?: "google"
+        val query = URLEncoder.encode(s, "UTF-8")
+        val searchUrl = when (engine) {
+            "bing" -> "https://www.bing.com/search?q=$query"
+            "duck" -> "https://duckduckgo.com/?q=$query"
+            else -> "https://www.google.com/search?q=$query"
+        }
         val url = if (s.contains(" ") || (!s.contains(".") && !s.startsWith("http"))) {
-            "https://www.google.com/search?q=" + URLEncoder.encode(s, "UTF-8")
+            searchUrl
         } else if (s.startsWith("http://") || s.startsWith("https://")) s else "https://$s"
         home = false; address.setText(url); web.loadUrl(url)
     }
@@ -909,15 +917,28 @@ class MainActivity : Activity() {
         catch (_: Exception) { Toast.makeText(this, "Open Downloads from Android notification or Files app", Toast.LENGTH_LONG).show() }
     }
     private fun showSettings() {
-        val opts = arrayOf("Search engine: Google", "JavaScript: enabled", "Clear browsing data", "About AZKTEK")
-        AlertDialog.Builder(this).setTitle("Settings").setItems(opts) { _, i ->
-            when (i) {
-                0 -> AlertDialog.Builder(this).setTitle("Search engine").setItems(arrayOf("Google", "Bing", "DuckDuckGo")) { _, n -> prefs.edit().putString("engine", arrayOf("google","bing","duck")[n]).apply() }.show()
-                1 -> Toast.makeText(this, "JavaScript is enabled for modern websites", Toast.LENGTH_SHORT).show()
-                2 -> { web.clearCache(true); web.clearHistory(); history.clear(); prefs.edit().remove("history").apply(); Toast.makeText(this, "Browsing history and cache cleared", Toast.LENGTH_SHORT).show() }
-                3 -> AlertDialog.Builder(this).setTitle("AZKTEK Browser").setMessage("Version 1.0\nA fast Android web browser.").setPositiveButton("OK", null).show()
-            }
-        }.show()
+        startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::web.isInitialized || !::root.isInitialized || !::searchRow.isInitialized) return
+        web.settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
+        if (searchRow.parent === root) root.removeView(searchRow)
+        val position = if ((prefs.getString("address_position", "bottom") ?: "bottom") == "top") 1 else (root.childCount - 1).coerceAtLeast(1)
+        root.addView(searchRow, position)
+
+        if (prefs.getBoolean("clear_data_requested", false)) {
+            web.clearCache(true)
+            web.clearHistory()
+            web.clearFormData()
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            web.evaluateJavascript("try{localStorage.clear();sessionStorage.clear();}catch(e){}", null)
+            history.clear()
+            prefs.edit().remove("history").putBoolean("clear_data_requested", false).apply()
+            Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show()
+        }
     }
     private fun voiceSearch() {
         try {
