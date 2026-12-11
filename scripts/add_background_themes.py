@@ -205,16 +205,15 @@ if "private fun homeThemeCss()" not in src:
     if style_end < 0:
         raise SystemExit('homeHtml style end not found')
     full_viewport_css = (
-        '\n      html,body{width:100%;min-height:100%;height:100%;margin:0}\n'
-        '      body{min-height:100vh;background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100vh}\n'
-        '      ' + '${homeThemeCss()}\n'
+        '\n      html,body{display:block;width:100%;height:100%;min-height:100vh;margin:0;background-attachment:fixed!important;background-repeat:no-repeat!important;background-size:cover!important}\n'
+        '      ' + '${homeThemeCss().replace("body{", "html,body{")}\n'
     )
     src = src[:style_end] + full_viewport_css + src[style_end:]
 
 marker = '    private fun showHome() {\n        home = true'
 if marker not in src:
     raise SystemExit("showHome marker not found")
-src = src.replace(marker, '    private fun showHome() {\n        root.background = homeThemeBackground()\n        web.background = homeThemeBackground()\n        web.setBackgroundColor(Color.TRANSPARENT)\n        home = true', 1)
+src = src.replace(marker, '    private fun showHome() {\n        root.background = homeThemeBackground()\n        web.background = homeThemeBackground()\n        web.setBackgroundColor(homeThemeBaseColor())\n        home = true', 1)
 src = src.replace('        home = false; address.setText(url); web.loadUrl(url)',
                   '        home = false; web.setBackgroundColor(bg); root.setBackgroundColor(bg); address.setText(url); web.loadUrl(url)', 1)
 if "private fun homeThemeBackground()" not in src:
