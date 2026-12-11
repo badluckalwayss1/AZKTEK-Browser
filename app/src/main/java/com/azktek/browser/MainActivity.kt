@@ -351,71 +351,97 @@ class MainActivity : Activity() {
         }.start()
         Toast.makeText(this, "New tab", Toast.LENGTH_SHORT).show()
     }
+    private var activeWorkspace = "All Tabs"
+    private val workspaces by lazy {
+        (prefs.getStringSet("workspaces", setOf("News", "Work")) ?: setOf("News", "Work"))
+            .toMutableList().also { if (!it.contains("News")) it.add("News"); if (!it.contains("Work")) it.add("Work") }
+    }
+
     private fun showTabs() {
         val tabScreen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(18, 18, 20))
         }
 
-        // Yandex-inspired tab overview header.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            setBackgroundColor(Color.rgb(39, 39, 42))
+            setPadding(dp(14), dp(7), dp(10), dp(7))
+            setBackgroundColor(Color.rgb(27, 27, 29))
         }
-        header.addView(button("⌕") {
-            val field = EditText(this).apply { hint = "Search open tabs"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
-            AlertDialog.Builder(this).setTitle("Search tabs").setView(field)
-                .setPositiveButton("Search") { _, _ ->
-                    val q = field.text.toString().trim().lowercase()
-                    val match = tabs.indexOfFirst { it.lowercase().contains(q) }
-                    if (match >= 0) selectTab(match)
-                    else Toast.makeText(this, "No matching tab", Toast.LENGTH_SHORT).show()
-                }.setNegativeButton("Cancel", null).show()
-        })
         header.addView(TextView(this).apply {
-            text = "AZKTEK  ▾"; textSize = 19f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        header.addView(button("▤") { showMenu() })
-        header.addView(button("▤̸") {
+            text = if (activeWorkspace == "All Tabs") "${tabs.size} Tabs  ▾" else "$activeWorkspace  ▾"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), 0, dp(12), 0)
+            setOnClickListener { showWorkspacePicker() }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(button("⋮") { showMenu() })
+        header.addView(button("×") {
             AlertDialog.Builder(this).setTitle("Close all tabs?")
                 .setMessage("This will close all open tabs.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Close all") { _, _ ->
-                    tabs.clear(); tabs.add(""); currentTab = 0
-                    setContentView(root); showHome()
+                    tabs.clear()
+                    tabs.add("")
+                    currentTab = 0
+                    activeWorkspace = "All Tabs"
+                    setContentView(root)
+                    showHome()
                 }.show()
         })
         tabScreen.addView(header)
 
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+        }
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(12), dp(10), dp(16))
+            setPadding(dp(12), dp(14), dp(12), dp(20))
         }
-        var row: LinearLayout? = null
+
         tabs.forEachIndexed { index, url ->
-            if (index % 2 == 0) {
-                row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.TOP
-                }
-                list.addView(row, LinearLayout.LayoutParams(-1, -2))
-            }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(5), dp(5), dp(5), dp(14))
+                background = rounded(Color.rgb(43, 43, 47), 19)
+                clipToOutline = true
+                elevation = dp(5).toFloat()
                 setOnClickListener { selectTab(index) }
             }
+
+            val titleBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), 0, dp(5), 0)
+                setBackgroundColor(Color.rgb(43, 43, 47))
+            }
+            val host = if (url.isBlank()) "AZKTEK Start Page" else
+                url.removePrefix("https://").removePrefix("http://").substringBefore("/").ifBlank { url }.take(38)
+            titleBar.addView(TextView(this).apply {
+                text = if (index == currentTab) "◆  $host" else "◇  $host"
+                textSize = 14f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(if (index == currentTab) gold else Color.WHITE)
+                gravity = Gravity.CENTER_VERTICAL
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            titleBar.addView(TextView(this).apply {
+                text = "×"
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setOnClickListener { closeTab(index) }
+            }, LinearLayout.LayoutParams(dp(38), dp(38)))
+            card.addView(titleBar)
+
             val preview = FrameLayout(this).apply {
-                background = rounded(Color.rgb(43, 43, 46), 18)
-                clipToOutline = true
+                setBackgroundColor(Color.rgb(19, 19, 21))
             }
             val previewImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(if (index == currentTab) Color.WHITE else Color.rgb(30, 30, 33))
+                setBackgroundColor(Color.rgb(19, 19, 21))
             }
             if (index == currentTab && web.width > 0 && web.height > 0) {
                 try {
@@ -424,54 +450,113 @@ class MainActivity : Activity() {
                     previewImage.setImageBitmap(bitmap)
                 } catch (_: Exception) { }
             } else {
-                val host = url.removePrefix("https://").removePrefix("http://").substringBefore("/")
                 preview.addView(TextView(this).apply {
-                    text = if (url.isBlank()) "AZKTEK\nNew tab" else host
-                    textSize = 16f; gravity = Gravity.CENTER
-                    setTextColor(Color.LTGRAY); setPadding(dp(8), dp(8), dp(8), dp(8))
+                    text = if (url.isBlank()) "AZKTEK\nSearch or enter a website" else host
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.LTGRAY)
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
                 }, FrameLayout.LayoutParams(-1, -1))
             }
-            preview.addView(previewImage, FrameLayout.LayoutParams(-1, dp(205)))
-            val close = TextView(this).apply {
-                text = "×"; textSize = 25f; gravity = Gravity.CENTER
-                setTextColor(Color.WHITE); background = rounded(Color.rgb(125, 125, 130), 30)
-                elevation = dp(4).toFloat()
-                setOnClickListener { closeTab(index) }
-            }
-            val closeParams = FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END)
-            closeParams.setMargins(0, dp(8), dp(8), 0)
-            preview.addView(close, closeParams)
-            card.addView(preview, LinearLayout.LayoutParams(-1, dp(205)))
-            val label = if (url.isBlank()) "New tab" else url.removePrefix("https://").removePrefix("http://").take(42)
-            card.addView(TextView(this).apply {
-                text = label; textSize = 14f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(Color.WHITE); setPadding(dp(3), dp(8), dp(3), 0)
-            })
-            row?.addView(card, LinearLayout.LayoutParams(0, -2, 1f))
+            preview.addView(previewImage, FrameLayout.LayoutParams(-1, dp(94)))
+            card.addView(preview, LinearLayout.LayoutParams(-1, dp(94)))
+            val params = LinearLayout.LayoutParams(-1, dp(132))
+            params.bottomMargin = -dp(35)
+            list.addView(card, params)
         }
-        if (tabs.size % 2 == 1) {
-            row?.addView(View(this), LinearLayout.LayoutParams(0, dp(10), 1f))
-        }
+
         scroll.addView(list)
         tabScreen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        // Yandex-like bottom navigation for saved pages, history, tabs, new tab and menu.
+        val shortcuts = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setBackgroundColor(Color.rgb(18, 18, 20))
+        }
+        val shortcutRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(5), dp(10), dp(7))
+        }
+        bookmarks.take(6).forEach { saved ->
+            val chip = TextView(this).apply {
+                text = "☆  " + saved.removePrefix("https://").removePrefix("http://").take(18)
+                textSize = 12f
+                setTextColor(Color.WHITE)
+                background = rounded(Color.rgb(43, 43, 47), 24)
+                setPadding(dp(13), dp(9), dp(13), dp(9))
+                setOnClickListener { navigate(saved); setContentView(root) }
+            }
+            val chipParams = LinearLayout.LayoutParams(-2, dp(38))
+            chipParams.marginEnd = dp(7)
+            shortcutRow.addView(chip, chipParams)
+        }
+        shortcuts.addView(shortcutRow)
+        tabScreen.addView(shortcuts)
+
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(5), dp(4), dp(5))
-            setBackgroundColor(Color.rgb(39, 39, 42))
+            setPadding(dp(5), dp(4), dp(5), dp(4))
+            setBackgroundColor(Color.rgb(27, 27, 29))
         }
-        bottom.addView(button("♧") { showList("Bookmarks", bookmarks) }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(button("◷") { showList("History", history) }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(TextView(this).apply {
-            text = "▢"; textSize = 27f; gravity = Gravity.CENTER
-            setTextColor(gold); setOnClickListener { setContentView(root) }
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(button("＋") { newTab(); setContentView(root) }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(button("▢  ${tabs.size}") { setContentView(root) },
+            LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("◉") {
+            if (!incognitoMode) {
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                CookieManager.getInstance().setAcceptCookie(false)
+                web.settings.domStorageEnabled = false
+                incognitoMode = true
+                web.clearCache(true)
+                web.clearHistory()
+                Toast.makeText(this, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
+            } else {
+                CookieManager.getInstance().setAcceptCookie(true)
+                web.settings.domStorageEnabled = true
+                incognitoMode = false
+                Toast.makeText(this, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("♧") { showList("Bookmarks", bookmarks) },
+            LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("◷") { showList("History", history) },
+            LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("＋") { newTab() },
+            LinearLayout.LayoutParams(0, dp(50), 1f))
         tabScreen.addView(bottom)
         setContentView(tabScreen)
+    }
+
+    private fun showWorkspacePicker() {
+        val options = mutableListOf("＋  Create Workspace", "▦  All Tabs")
+        workspaces.forEach { options.add("▣  $it") }
+        AlertDialog.Builder(this)
+            .setTitle("Workspaces")
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    val field = EditText(this).apply {
+                        hint = "Workspace name"
+                        setTextColor(Color.WHITE)
+                        setHintTextColor(Color.GRAY)
+                        setPadding(dp(16), dp(12), dp(16), dp(12))
+                    }
+                    AlertDialog.Builder(this).setTitle("Create Workspace").setView(field)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Create") { _, _ ->
+                            val name = field.text.toString().trim()
+                            if (name.isNotEmpty() && !workspaces.contains(name)) {
+                                workspaces.add(name)
+                                prefs.edit().putStringSet("workspaces", workspaces.toSet()).apply()
+                                activeWorkspace = name
+                                showTabs()
+                            }
+                        }.show()
+                } else {
+                    activeWorkspace = if (which == 1) "All Tabs" else options[which].substringAfter("  ")
+                    showTabs()
+                }
+            }.show()
     }
 
     private fun selectTab(index: Int) {
