@@ -502,35 +502,87 @@ class MainActivity : Activity() {
             setPadding(dp(7), dp(5), dp(7), dp(5))
             setBackgroundColor(Color.TRANSPARENT)
         }
-        fun navItem(symbol: String, description: String, action: () -> Unit,
-                    accent: Boolean = false) =
-            TextView(this).apply {
-                text = symbol
-                contentDescription = description
-                textSize = if (accent) 25f else 27f
-                gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
-                if (accent) {
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(Color.rgb(105, 35, 245))
-                    }
-                } else {
-                    setBackgroundResource(android.R.drawable.list_selector_background)
+        fun navIcon(kind: Int, description: String, action: () -> Unit): View =
+            object : View(this) {
+                private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(2.1).toFloat()
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                    strokeJoin = android.graphics.Paint.Join.ROUND
+                    color = Color.WHITE
                 }
-                setOnClickListener { action() }
+                private val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.FILL
+                    color = Color.WHITE
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+                init {
+                    contentDescription = description
+                    setOnClickListener { action() }
+                }
+                override fun onDraw(canvas: Canvas) {
+                    super.onDraw(canvas)
+                    canvas.save()
+                    canvas.translate(width / 2f, height / 2f)
+                    canvas.scale(dp(1).toFloat(), dp(1).toFloat())
+                    when (kind) {
+                        0 -> {
+                            stroke.alpha = 105
+                            val p = android.graphics.Path().apply {
+                                moveTo(-8f, 0f); lineTo(7f, -8f)
+                                moveTo(-8f, 0f); lineTo(7f, 9f)
+                            }
+                            canvas.drawPath(p, stroke)
+                            fill.alpha = 105
+                            canvas.drawCircle(-9f, 0f, 3.2f, fill)
+                            fill.alpha = 255
+                            canvas.drawCircle(9f, -10f, 3.2f, fill)
+                            canvas.drawCircle(9f, 11f, 3.2f, fill)
+                        }
+                        1 -> {
+                            stroke.alpha = 105
+                            canvas.drawRoundRect(-12f, -12f, 12f, 12f, 5f, 5f, stroke)
+                            canvas.drawLine(-6f, 0f, 6f, 0f, stroke)
+                            canvas.drawLine(0f, -6f, 0f, 6f, stroke)
+                        }
+                        2 -> {
+                            stroke.alpha = 255
+                            val p = android.graphics.Path().apply {
+                                moveTo(0f, -17f)
+                                cubicTo(-5f, -10f, -14f, 0f, -14f, 7f)
+                                cubicTo(-14f, 15f, -8f, 19f, 0f, 19f)
+                                cubicTo(8f, 19f, 14f, 15f, 14f, 7f)
+                                cubicTo(14f, 0f, 5f, -10f, 0f, -17f)
+                                close()
+                            }
+                            canvas.drawPath(p, stroke)
+                        }
+                        3 -> {
+                            stroke.alpha = 255
+                            canvas.drawRoundRect(-12f, -14f, 12f, 14f, 4f, 4f, stroke)
+                            fill.alpha = 255
+                            fill.textSize = 12f
+                            canvas.drawText(tabs.size.toString(), 0f, 4f, fill)
+                        }
+                        4 -> {
+                            stroke.alpha = 255
+                            canvas.drawLine(-14f, -10f, 14f, -10f, stroke)
+                            canvas.drawLine(-14f, 0f, 14f, 0f, stroke)
+                            canvas.drawLine(-14f, 10f, 14f, 10f, stroke)
+                        }
+                    }
+                    canvas.restore()
+                }
             }
         val itemParams = LinearLayout.LayoutParams(0, dp(54), 1f)
-        bottom.addView(navItem("♧", "Share current page", { shareCurrentPage() }), itemParams)
-        bottom.addView(navItem("⊞", "Open new tab", { newTab() }),
+        bottom.addView(navIcon(0, "Share current page") { shareCurrentPage() }, itemParams)
+        bottom.addView(navIcon(1, "Open new tab") { newTab() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
-        val aiParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
-            leftMargin = dp(5); rightMargin = dp(5)
-        }
-        bottom.addView(navItem("◆", "Open Siri AI", { openAlice() }, true), aiParams)
-        bottom.addView(navItem("▢" + tabs.size, "Open tabs", { showTabs() }),
+        bottom.addView(navIcon(2, "Open Siri AI") { openAlice() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
-        bottom.addView(navItem("☰", "Browser menu", { showMenu() }),
+        bottom.addView(navIcon(3, "Open tabs") { showTabs() },
+            LinearLayout.LayoutParams(0, dp(54), 1f))
+        bottom.addView(navIcon(4, "Browser menu") { showMenu() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
         root.addView(bottom)
         setContentView(root)
