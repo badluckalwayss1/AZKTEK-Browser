@@ -270,15 +270,13 @@ class MainActivity : Activity() {
         }
         searchRow.addView(button("＋") { newTab() })
         address = EditText(this).apply {
-            hint = "Search or site"; setHintTextColor(Color.LTGRAY); setTextColor(Color.WHITE)
+            hint = "Search or site"; setHintTextColor(Color.rgb(155, 155, 160)); setTextColor(Color.BLACK)
             textSize = 15f; setSingleLine(true); imeOptions = EditorInfo.IME_ACTION_GO
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                setColor(Color.rgb(24, 24, 26))
-                cornerRadius = dp(32).toFloat()
-                setStroke(dp(1), Color.argb(110, 218, 183, 94))
+                setColor(Color.WHITE)
+                cornerRadius = dp(40).toFloat()
             }
-            elevation = dp(5).toFloat()
             setPadding(dp(18), 0, dp(18), 0)
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
@@ -286,7 +284,16 @@ class MainActivity : Activity() {
                 } else false
             }
         }
-        searchRow.addView(address, LinearLayout.LayoutParams(0, dp(50), 1f))
+        val searchGlow = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(255, 76, 105), Color.rgb(151, 72, 255))
+            ).apply { cornerRadius = dp(42).toFloat() }
+            elevation = dp(12).toFloat()
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+        }
+        searchGlow.addView(address, FrameLayout.LayoutParams(-1, -1))
+        searchRow.addView(searchGlow, LinearLayout.LayoutParams(0, dp(54), 1f))
         searchRow.addView(button("🎙") { voiceSearch() })
         root.addView(searchRow)
 
