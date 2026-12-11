@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -34,12 +35,49 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = backgroundColor
         window.navigationBarColor = backgroundColor
+        // Keep all settings content inside Android system-bar safe areas.
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         try {
             render()
         } catch (error: Exception) {
             android.util.Log.e("AZKTEK-Settings", "Unable to render settings screen", error)
             showRecoveryScreen(error)
         }
+    }
+
+
+    private fun applySystemBarInsets(target: View) {
+        target.setOnApplyWindowInsetsListener { view, insets ->
+            val left: Int
+            val top: Int
+            val right: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() or
+                        android.view.WindowInsets.Type.displayCutout()
+                )
+                left = bars.left
+                top = bars.top
+                right = bars.right
+                bottom = bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                run {
+                    left = insets.systemWindowInsetLeft
+                    top = insets.systemWindowInsetTop
+                    right = insets.systemWindowInsetRight
+                    bottom = insets.systemWindowInsetBottom
+                }
+            }
+            view.setPadding(left, top, right, bottom)
+            insets
+        }
+        target.requestApplyInsets()
     }
 
     private fun showRecoveryScreen(error: Exception) {
@@ -70,6 +108,7 @@ class SettingsActivity : Activity() {
             setPadding(dp(20), dp(14), dp(20), dp(14))
             setOnClickListener { finish() }
         })
+        applySystemBarInsets(recovery)
         setContentView(recovery)
     }
 
@@ -181,6 +220,7 @@ class SettingsActivity : Activity() {
         addRow(advanced, "About AZKTEK", "Version 1.0", "A") { showAbout() }
         content.addView(advanced)
 
+        applySystemBarInsets(page)
         setContentView(page)
     }
 
