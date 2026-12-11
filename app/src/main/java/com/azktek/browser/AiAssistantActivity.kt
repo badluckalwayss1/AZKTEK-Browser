@@ -167,6 +167,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
         addBubble(text, true)
         conversation.add("user" to text)
         val pageUrl = intent.getStringExtra("page_url").orEmpty()
+        val pageText = intent.getStringExtra("page_text").orEmpty()
         val languageName = language.selectedItem?.toString() ?: "English"
         addBubble("Thinking…", false)
         Thread {
@@ -175,6 +176,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
                     put("message", text)
                     put("language", languageName)
                     put("pageUrl", pageUrl)
+                    put("pageText", pageText)
                     put("messages", JSONArray().apply {
                         conversation.takeLast(12).forEach { (role, content) ->
                             put(JSONObject().put("role", role).put("content", content))
@@ -187,6 +189,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
                     readTimeout = 45000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Authorization", "Bearer " + prefs.getString("azktek_ai_token", "").orEmpty())
                 }
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val code = connection.responseCode
@@ -260,25 +263,43 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun endpointDialog() {
-        val field = EditText(this).apply {
+        val urlField = EditText(this).apply {
             hint = "https://your-worker.example.workers.dev/chat"
             setText(prefs.getString("azktek_ai_endpoint", ""))
             setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = rounded(panel, 12)
         }
+        val tokenField = EditText(this).apply {
+            hint = "AZKTEK app token"
+            setText(prefs.getString("azktek_ai_token", ""))
+            setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(panel, 12)
+        }
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(urlField)
+            addView(Space(this@AiAssistantActivity), LinearLayout.LayoutParams(1, dp(10)))
+            addView(tokenField)
+        }
         AlertDialog.Builder(this)
             .setTitle("Connect AZKTEK AI")
-            .setMessage("Enter your deployed secure AI backend URL. Your OpenAI API key belongs on that server, never in this app.")
-            .setView(field)
+            .setMessage("Enter your deployed secure AI backend URL and app token. Keep your OpenAI API key on the backend server, never in this app.")
+            .setView(fields)
             .setNegativeButton("Later", null)
             .setPositiveButton("Save") { _, _ ->
-                val value = field.text.toString().trim()
-                if (value.startsWith("https://")) {
-                    prefs.edit().putString("azktek_ai_endpoint", value).apply()
-                    Toast.makeText(this, "AI backend URL saved", Toast.LENGTH_SHORT).show()
+                val url = urlField.text.toString().trim()
+                val token = tokenField.text.toString().trim()
+                if (url.startsWith("https://") && token.isNotBlank()) {
+                    prefs.edit()
+                        .putString("azktek_ai_endpoint", url)
+                        .putString("azktek_ai_token", token)
+                        .apply()
+                    Toast.makeText(this, "AI backend settings saved", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Please enter a valid HTTPS URL", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Enter a valid HTTPS URL and app token", Toast.LENGTH_LONG).show()
                 }
             }.show()
     }
