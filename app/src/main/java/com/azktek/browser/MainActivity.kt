@@ -63,11 +63,16 @@ class MainActivity : Activity() {
     private fun requestInitialPermissionsOnce() {
         if (prefs.getBoolean("initial_permissions_requested", false)) return
         prefs.edit().putBoolean("initial_permissions_requested", true).apply()
-        val needed = arrayOf(
+        val requested = mutableListOf(
             android.Manifest.permission.RECORD_AUDIO,
+            android.Manifest.permission.CAMERA,
             android.Manifest.permission.ACCESS_COARSE_LOCATION,
             android.Manifest.permission.ACCESS_FINE_LOCATION
-        ).filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        )
+        if (Build.VERSION.SDK_INT >= 33) requested.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        val needed = requested.distinct().filter {
+            checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
         if (needed.isEmpty()) return
 
         val card = LinearLayout(this).apply {
@@ -124,10 +129,16 @@ class MainActivity : Activity() {
             row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
             card.addView(row)
         }
-        permissionRow("🎙", "Microphone", "Voice search and supported websites")
+        permissionRow("🎙", "Microphone & audio", "Voice search and audio-enabled websites")
         val gap = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(9)) }
         card.addView(gap)
+        permissionRow("▣", "Camera", "Camera-enabled websites when you choose to use them")
+        card.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(9)) })
         permissionRow("⌖", "Location", "GPS and location-aware websites")
+        if (Build.VERSION.SDK_INT >= 33) {
+            card.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(9)) })
+            permissionRow("♧", "Notifications", "Browser and website notifications")
+        }
         card.addView(TextView(this).apply {
             text = "You can deny access and keep browsing. Change permissions later in Android Settings. Audio playback does not need a separate permission."
             textSize = 12f
@@ -317,8 +328,14 @@ class MainActivity : Activity() {
                     val canUseMicrophone =
                         checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                             android.content.pm.PackageManager.PERMISSION_GRANTED
+                    val canUseCamera =
+                        checkSelfPermission(android.Manifest.permission.CAMERA) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
                     val allowed = request?.resources
-                        ?.filter { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE && canUseMicrophone }
+                        ?.filter {
+                            (it == PermissionRequest.RESOURCE_AUDIO_CAPTURE && canUseMicrophone) ||
+                            (it == PermissionRequest.RESOURCE_VIDEO_CAPTURE && canUseCamera)
+                        }
                         ?.toTypedArray()
                     if (request != null && !allowed.isNullOrEmpty()) request.grant(allowed)
                     else request?.deny()
@@ -507,9 +524,6 @@ class MainActivity : Activity() {
       .tile{height:68px;width:68px;max-width:100%;margin:0 auto 8px;border-radius:22px;background:#252529;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #0008}
       svg{width:48px;height:48px}
       .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .welcome{margin-top:26px;border-radius:20px;background:linear-gradient(135deg,#262629,#19191c);padding:18px;border:1px solid #39393d;color:#d6d6da}
-      .welcome strong{display:block;color:#dfbd70;font-size:17px;margin-bottom:7px}
-      .welcome span{font-size:13px;line-height:1.5;color:#aaa}
       .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}
       </style>
       <div class="grid">
@@ -523,7 +537,6 @@ class MainActivity : Activity() {
         <a class="item" href="https://mail.google.com"><div class="tile"><svg viewBox="0 0 48 48"><rect x="5" y="10" width="38" height="28" rx="5" fill="#fff"/><path d="M7 14 24 27 41 14" fill="none" stroke="#EA4335" stroke-width="5"/></svg></div><div class="label">Gmail</div></a>
         <a class="item" href="https://maps.google.com"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#34A853" d="M24 4c-9 0-16 7-16 16 0 11 16 25 16 25s16-14 16-25C40 11 33 4 24 4z"/><circle cx="24" cy="20" r="7" fill="#fff"/></svg></div><div class="label">Maps</div></a>
       </div>
-      <div class="welcome"><strong>Welcome to AZKTEK</strong><span>Your favorite websites, one tap away. Search the web with Google or open a shortcut above.</span></div>
       <div class="glow"></div>
       </html>
     """.trimIndent()
