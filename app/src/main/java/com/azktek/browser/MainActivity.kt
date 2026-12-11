@@ -64,20 +64,28 @@ class MainActivity : Activity() {
 
     private fun applySystemBarInsets(target: View) {
         target.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = if (Build.VERSION.SDK_INT >= 30) {
-                insets.getInsets(
+            val left: Int
+            val top: Int
+            val right: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(
                     WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
                 )
+                left = bars.left
+                top = bars.top
+                right = bars.right
+                bottom = bars.bottom
             } else {
                 @Suppress("DEPRECATION")
-                android.graphics.Insets.of(
-                    insets.systemWindowInsetLeft,
-                    insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight,
-                    insets.systemWindowInsetBottom
-                )
+                run {
+                    left = insets.systemWindowInsetLeft
+                    top = insets.systemWindowInsetTop
+                    right = insets.systemWindowInsetRight
+                    bottom = insets.systemWindowInsetBottom
+                }
             }
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            view.setPadding(left, top, right, bottom)
             insets
         }
         target.requestApplyInsets()
