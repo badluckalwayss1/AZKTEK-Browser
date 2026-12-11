@@ -1,4 +1,4 @@
-name: Build AZKTEK APK # Rebuild for rounded matte MIUI-style permission dialog
+name: Build AZKTEK APK
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Extract the original project ZIP
+        run: |
+          unzip -q "AZKTEK-Browser-feature-siri-ai (1).zip" -d /tmp/azktek-source
+          cp -a /tmp/azktek-source/AZKTEK-Browser-feature-siri-ai/. "$GITHUB_WORKSPACE/"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
