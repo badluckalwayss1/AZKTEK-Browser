@@ -13,6 +13,7 @@ import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -137,7 +138,7 @@ class WelcomeActivity : Activity() {
         }
         card.addView(continueButton, LinearLayout.LayoutParams(-1, dp(58)))
 
-        scroll.addView(card, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(card, ViewGroup.LayoutParams(-1, -2))
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         page.addView(TextView(this).apply {
