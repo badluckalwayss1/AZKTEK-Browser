@@ -68,7 +68,7 @@ class MainActivity : Activity() {
         }
         address = EditText(this).apply {
             hint = "Search or enter website"; setHintTextColor(Color.LTGRAY)
-            setTextColor(Color.WHITE); textSize = 15f; singleLine = true
+            setTextColor(Color.WHITE); textSize = 15f; setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_GO
             background = rounded(panel, 24); setPadding(dp(16), 0, dp(12), 0)
             setOnEditorActionListener { _, action, _ ->
