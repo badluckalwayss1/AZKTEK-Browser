@@ -123,6 +123,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER; background = rounded(panel, 28)
             setPadding(dp(14), dp(11), dp(14), dp(11))
         })
+        top.addView(button("✦") { openAlice() })
         top.addView(button("●") { showSettings() })
         top.addView(button("⋮") { showMenu() })
         root.addView(top)
@@ -319,6 +320,7 @@ class MainActivity : Activity() {
       .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}
       </style>
       <div class="grid">
+        <a class="item" href="https://alice.yandex.ru/"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#8B5CF6" d="M24 3 29 17 44 24 29 30 24 45 18 30 4 24 18 17Z"/><circle cx="24" cy="24" r="5" fill="#fff"/></svg></div><div class="label">Alice AI</div></a>
         <a class="item" href="https://www.google.com"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.2 11.4-8.2z"/></svg></div><div class="label">Google</div></a>
         <a class="item" href="https://www.youtube.com"><div class="tile"><svg viewBox="0 0 48 48"><rect x="3" y="9" width="42" height="30" rx="9" fill="#ff0033"/><path d="M20 17v14l12-7z" fill="#fff"/></svg></div><div class="label">YouTube</div></a>
         <a class="item" href="https://www.facebook.com"><div class="tile"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#1877F2"/><path fill="#fff" d="M27 42V26h5.4l.8-6.2H27v-4c0-1.8.5-3 3.1-3H33V7.3c-1.2-.2-2.8-.3-4.8-.3-4.8 0-8.1 2.9-8.1 8.3v4.5h-5.4V26h5.4v16z"/></svg></div><div class="label">Facebook</div></a>
@@ -332,6 +334,20 @@ class MainActivity : Activity() {
       <div class="glow"></div>
       </html>
     """.trimIndent()
+
+    private fun openAlice() {
+        try {
+            val aliceIntent = packageManager.getLaunchIntentForPackage("com.yandex.aliceapp")
+            if (aliceIntent != null) {
+                startActivity(aliceIntent)
+            } else {
+                Toast.makeText(this, "Opening Alice AI in AZKTEK", Toast.LENGTH_SHORT).show()
+                navigate("https://alice.yandex.ru/")
+            }
+        } catch (_: Exception) {
+            navigate("https://alice.yandex.ru/")
+        }
+    }
 
     private fun shareCurrentPage() {
         val url = web.url ?: "https://www.google.com"
@@ -855,7 +871,8 @@ class MainActivity : Activity() {
         val entries = arrayOf(
             "◷   History", "☆   Bookmarks", "↓   Downloads",
             "▣   Recent Tabs", "⚙   Settings", "＋   New tab",
-            if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode"
+            if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode",
+            "✦   Alice AI"
         )
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -887,6 +904,7 @@ class MainActivity : Activity() {
                         3 -> showTabs()
                         4 -> showSettings()
                         5 -> newTab()
+                        7 -> openAlice()
                         6 -> {
                             if (!incognitoMode) {
                                 CookieManager.getInstance().removeAllCookies(null)
