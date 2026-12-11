@@ -208,7 +208,6 @@ if "private fun homeThemeCss()" not in src:
         '\n      html,body{width:100%;min-height:100%;height:100%;margin:0}\n'
         '      body{min-height:100vh;background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100vh}\n'
         '      ' + '${homeThemeCss()}\n'
-        '      html,body{background:transparent!important;background-color:transparent!important}\n'
     )
     src = src[:style_end] + full_viewport_css + src[style_end:]
 
