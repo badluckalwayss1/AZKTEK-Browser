@@ -506,7 +506,7 @@ class MainActivity : Activity() {
             object : View(this) {
                 private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = dp(2.1).toFloat()
+                    strokeWidth = dp(2).toFloat()
                     strokeCap = android.graphics.Paint.Cap.ROUND
                     strokeJoin = android.graphics.Paint.Join.ROUND
                     color = Color.WHITE
