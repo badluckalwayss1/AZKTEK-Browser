@@ -496,18 +496,18 @@ class MainActivity : Activity() {
         searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
         root.addView(searchRow)
 
-        // Yandex-inspired bottom toolbar. Keep the original AZKTEK actions intact.
+        // Yandex-style bottom toolbar: compact, light-weight line icons.
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(7), dp(5), dp(7), dp(5))
+            setPadding(dp(7), dp(3), dp(7), dp(3))
             setBackgroundColor(Color.TRANSPARENT)
         }
         fun navIcon(kind: Int, description: String, action: () -> Unit): View =
             object : View(this) {
                 private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = dp(2).toFloat()
+                    strokeWidth = 2.1f
                     strokeCap = android.graphics.Paint.Cap.ROUND
                     strokeJoin = android.graphics.Paint.Join.ROUND
                     color = Color.WHITE
@@ -527,75 +527,65 @@ class MainActivity : Activity() {
                     super.onDraw(canvas)
                     canvas.save()
                     canvas.translate(width / 2f, height / 2f)
-                    canvas.scale(dp(1).toFloat(), dp(1).toFloat())
                     when (kind) {
-                        // Share: three connected round nodes.
+                        // Share: slim connected nodes, like the Yandex toolbar.
                         0 -> {
+                            stroke.color = Color.rgb(166, 139, 145)
                             val p = android.graphics.Path().apply {
-                                moveTo(-9f, 0f); lineTo(7f, -8f)
-                                moveTo(-9f, 0f); lineTo(7f, 8f)
+                                moveTo(-10f, 0f); lineTo(8f, -10f)
+                                moveTo(-10f, 0f); lineTo(8f, 10f)
                             }
                             canvas.drawPath(p, stroke)
-                            canvas.drawCircle(-10f, 0f, 3.3f, fill)
-                            canvas.drawCircle(9f, -9f, 3.3f, fill)
-                            canvas.drawCircle(9f, 9f, 3.3f, fill)
+                            canvas.drawCircle(-11f, 0f, 3.5f, stroke)
+                            canvas.drawCircle(10f, -11f, 3.5f, stroke)
+                            canvas.drawCircle(10f, 11f, 3.5f, stroke)
+                            stroke.color = Color.WHITE
                         }
-                        // New tab: rounded square with a centered plus.
+                        // New tab: thin rounded-square outline and plus.
                         1 -> {
-                            canvas.drawRoundRect(-12f, -12f, 12f, 12f, 5f, 5f, stroke)
-                            canvas.drawLine(-6f, 0f, 6f, 0f, stroke)
-                            canvas.drawLine(0f, -6f, 0f, 6f, stroke)
+                            canvas.drawRoundRect(-16f, -16f, 16f, 16f, 5f, 5f, stroke)
+                            canvas.drawLine(-9f, 0f, 9f, 0f, stroke)
+                            canvas.drawLine(0f, -9f, 0f, 9f, stroke)
                         }
-                        // Alice AI: purple circular button with a white droplet mark.
+                        // Alice: unfilled droplet outline, no oversized purple disc.
                         2 -> {
-                            val buttonPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                style = android.graphics.Paint.Style.FILL
-                                shader = android.graphics.LinearGradient(
-                                    -18f, -18f, 18f, 18f,
-                                    Color.rgb(153, 82, 255), Color.rgb(91, 52, 222),
-                                    android.graphics.Shader.TileMode.CLAMP
-                                )
-                            }
-                            canvas.drawCircle(0f, 0f, 22f, buttonPaint)
                             val droplet = android.graphics.Path().apply {
-                                moveTo(0f, -13f)
-                                cubicTo(-4f, -7f, -10f, 1f, -10f, 6f)
-                                cubicTo(-10f, 12f, -5f, 15f, 0f, 15f)
-                                cubicTo(5f, 15f, 10f, 12f, 10f, 6f)
-                                cubicTo(10f, 1f, 4f, -7f, 0f, -13f)
+                                moveTo(0f, -19f)
+                                cubicTo(-5f, -11f, -15f, 1f, -15f, 9f)
+                                cubicTo(-15f, 17f, -8f, 21f, 0f, 21f)
+                                cubicTo(8f, 21f, 15f, 17f, 15f, 9f)
+                                cubicTo(15f, 1f, 5f, -11f, 0f, -19f)
                                 close()
                             }
-                            fill.color = Color.WHITE
-                            canvas.drawPath(droplet, fill)
-                            fill.color = Color.WHITE
+                            canvas.drawPath(droplet, stroke)
                         }
-                        // Tabs: two overlapping rounded cards.
+                        // Tabs: small overlapping outline cards with tab count.
                         3 -> {
-                            canvas.drawRoundRect(-12f, -13f, 8f, 11f, 4f, 4f, stroke)
-                            canvas.drawRoundRect(-7f, -10f, 13f, 14f, 4f, 4f, stroke)
-                            fill.textSize = 10f
-                            canvas.drawText(tabs.size.toString(), 3f, 4f, fill)
+                            canvas.drawRoundRect(-15f, -17f, 9f, 13f, 4f, 4f, stroke)
+                            canvas.drawRoundRect(-9f, -13f, 15f, 17f, 4f, 4f, stroke)
+                            fill.textSize = 12f
+                            canvas.drawText(tabs.size.toString(), 3f, 5f, fill)
                         }
-                        // Menu: three clean horizontal lines.
+                        // Menu: three thin, evenly spaced lines.
                         4 -> {
-                            canvas.drawLine(-13f, -9f, 13f, -9f, stroke)
-                            canvas.drawLine(-13f, 0f, 13f, 0f, stroke)
-                            canvas.drawLine(-13f, 9f, 13f, 9f, stroke)
+                            canvas.drawLine(-18f, -11f, 18f, -11f, stroke)
+                            canvas.drawLine(-18f, 0f, 18f, 0f, stroke)
+                            canvas.drawLine(-18f, 11f, 18f, 11f, stroke)
                         }
                     }
                     canvas.restore()
                 }
             }
         bottom.addView(navIcon(0, "Share current page") { shareCurrentPage() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         bottom.addView(navIcon(1, "Open new tab") { newTab() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         bottom.addView(navIcon(2, "Open Alice AI") { openAlice() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         bottom.addView(navIcon(3, "Open tabs") { showTabs() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         bottom.addView(navIcon(4, "Browser menu") { showMenu() },
-            LinearLayout.LayoutParams(0, dp(54), 1f))
+            LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(bottom)
         setContentView(root)
         applySystemBarInsets(root)
