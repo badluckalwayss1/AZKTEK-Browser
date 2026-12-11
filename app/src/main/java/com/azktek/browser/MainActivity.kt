@@ -683,12 +683,12 @@ class MainActivity : Activity() {
                                 incognitoMode = true
                                 web.clearCache(true)
                                 web.clearHistory()
-                                Toast.makeText(this, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@MainActivity, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
                             } else {
                                 CookieManager.getInstance().setAcceptCookie(true)
                                 web.settings.domStorageEnabled = true
                                 incognitoMode = false
-                                Toast.makeText(this, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@MainActivity, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
