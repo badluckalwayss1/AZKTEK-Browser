@@ -95,6 +95,7 @@ class MainActivity : Activity() {
             settings.loadsImagesAutomatically = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.javaScriptCanOpenWindowsAutomatically = true
+            settings.setSupportMultipleWindows(true)
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                     home = url?.startsWith("https://www.google.com/") == true
@@ -115,7 +116,62 @@ class MainActivity : Activity() {
                     return !(u.startsWith("http://") || u.startsWith("https://"))
                 }
             }
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message?
+                ): Boolean {
+                    if (resultMsg == null) return false
+                    val popup = WebView(this@MainActivity).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.setSupportMultipleWindows(true)
+                        webChromeClient = WebChromeClient()
+                    }
+                    var captured = false
+                    fun openInAzktekTab(target: String) {
+                        if (captured || target.isBlank() || target == "about:blank") return
+                        captured = true
+                        runOnUiThread {
+                            tabs.add(target)
+                            currentTab = tabs.lastIndex
+                            setContentView(root)
+                            home = false
+                            address.setText(target)
+                            web.loadUrl(target)
+                            Toast.makeText(this@MainActivity, "Opened in new tab", Toast.LENGTH_SHORT).show()
+                            popup.stopLoading()
+                            popup.destroy()
+                        }
+                    }
+                    popup.webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                            if (url != null) openInAzktekTab(url)
+                        }
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            val target = request?.url?.toString() ?: return false
+                            if (target == "about:blank") return false
+                            openInAzktekTab(target)
+                            return true
+                        }
+                    }
+                    val transport = resultMsg.obj as? WebView.WebViewTransport ?: run {
+                        popup.destroy()
+                        return false
+                    }
+                    transport.webView = popup
+                    resultMsg.sendToTarget()
+                    return true
+                }
+
+                override fun onCloseWindow(window: WebView?) {
+                    window?.stopLoading()
+                    window?.destroy()
+                }
+            }
             setDownloadListener { url, _, contentDisposition, mime, _ ->
                 try {
                     val req = DownloadManager.Request(Uri.parse(url))
