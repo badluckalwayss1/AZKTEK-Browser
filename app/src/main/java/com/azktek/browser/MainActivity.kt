@@ -483,7 +483,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(7), dp(5), dp(7), dp(5))
-            setBackgroundColor(Color.rgb(24, 24, 26))
+            setBackgroundColor(Color.TRANSPARENT)
         }
         fun navItem(symbol: String, description: String, action: () -> Unit,
                     accent: Boolean = false) =
