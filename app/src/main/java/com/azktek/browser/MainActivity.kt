@@ -482,33 +482,39 @@ class MainActivity : Activity() {
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(3), dp(4), dp(3))
+            setPadding(dp(7), dp(5), dp(7), dp(5))
             setBackgroundColor(Color.rgb(24, 24, 26))
         }
-        fun navItem(symbol: String, description: String, action: () -> Unit) =
+        fun navItem(symbol: String, description: String, action: () -> Unit,
+                    accent: Boolean = false) =
             TextView(this).apply {
                 text = symbol
                 contentDescription = description
-                textSize = 23f
+                textSize = if (accent) 25f else 27f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(225, 225, 230))
-                setBackgroundResource(android.R.drawable.list_selector_background)
+                setTextColor(Color.WHITE)
+                if (accent) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.rgb(105, 35, 245))
+                    }
+                } else {
+                    setBackgroundResource(android.R.drawable.list_selector_background)
+                }
                 setOnClickListener { action() }
             }
-        bottom.addView(navItem("↥", "Share", { shareCurrentPage() }),
-            LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(navItem("‹", "Back", {
-            if (web.canGoBack()) web.goBack() else showHome()
-        }), LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(navItem("›", "Forward", {
-            if (web.canGoForward()) web.goForward()
-        }), LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(navItem("⌂", "Home", { showHome() }),
-            LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(navItem("▢" + tabs.size, "Tabs", { showTabs() }),
-            LinearLayout.LayoutParams(0, dp(52), 1f))
-        bottom.addView(navItem("⋮", "More options", { showMenu() }),
-            LinearLayout.LayoutParams(0, dp(52), 1f))
+        val itemParams = LinearLayout.LayoutParams(0, dp(54), 1f)
+        bottom.addView(navItem("♧", "Share current page", { shareCurrentPage() }), itemParams)
+        bottom.addView(navItem("⊞", "Open new tab", { newTab() }),
+            LinearLayout.LayoutParams(0, dp(54), 1f))
+        val aiParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+            leftMargin = dp(5); rightMargin = dp(5)
+        }
+        bottom.addView(navItem("◆", "Open Siri AI", { openAlice() }, true), aiParams)
+        bottom.addView(navItem("▢" + tabs.size, "Open tabs", { showTabs() }),
+            LinearLayout.LayoutParams(0, dp(54), 1f))
+        bottom.addView(navItem("☰", "Browser menu", { showMenu() }),
+            LinearLayout.LayoutParams(0, dp(54), 1f))
         root.addView(bottom)
         setContentView(root)
         applySystemBarInsets(root)
