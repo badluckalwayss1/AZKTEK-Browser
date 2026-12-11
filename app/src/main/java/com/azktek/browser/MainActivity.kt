@@ -463,22 +463,35 @@ class MainActivity : Activity() {
         root.addView(searchRow)
 
         val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            setPadding(dp(5), dp(2), dp(5), dp(3))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(3), dp(4), dp(3))
+            setBackgroundColor(Color.rgb(24, 24, 26))
         }
-        bottom.addView(button("♧") { shareCurrentPage() }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_alice)
-            contentDescription = "Alice AI"
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(10), dp(9), dp(10), dp(9))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { openAlice() }
-        }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("▢ " + tabs.size) { showTabs() }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        fun navItem(symbol: String, description: String, action: () -> Unit) =
+            TextView(this).apply {
+                text = symbol
+                contentDescription = description
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(225, 225, 230))
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener { action() }
+            }
+        bottom.addView(navItem("↥", "Share", { shareCurrentPage() }),
+            LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(navItem("‹", "Back", {
+            if (web.canGoBack()) web.goBack() else showHome()
+        }), LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(navItem("›", "Forward", {
+            if (web.canGoForward()) web.goForward()
+        }), LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(navItem("⌂", "Home", { showHome() }),
+            LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(navItem("▢" + tabs.size, "Tabs", { showTabs() }),
+            LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(navItem("⋮", "More options", { showMenu() }),
+            LinearLayout.LayoutParams(0, dp(52), 1f))
         root.addView(bottom)
         setContentView(root)
         applySystemBarInsets(root)
