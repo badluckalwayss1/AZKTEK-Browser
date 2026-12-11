@@ -65,15 +65,12 @@ class WelcomeActivity : Activity() {
         val logo = TextView(this).apply {
             text = "A"
             textSize = 76f
-            typeface = Typeface.create("serif", Typeface.BOLD_ITALIC)
+            typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(gold)
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(69, 43, 83), Color.rgb(29, 24, 38))
-            ).apply {
+            setTextColor(Color.rgb(229, 9, 20))
+            background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setStroke(dp(2), gold)
+                setColor(Color.WHITE)
             }
         }
         card.addView(logo, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
