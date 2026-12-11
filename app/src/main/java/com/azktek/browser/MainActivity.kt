@@ -91,6 +91,7 @@ class MainActivity : Activity() {
 
         web = WebView(this).apply {
             setBackgroundColor(bg)
+            addJavascriptInterface(ImageTapBridge(), "AztekImageActions")
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             // Force dark rendering for web pages (YouTube, Google Search and other sites).
@@ -111,6 +112,18 @@ class MainActivity : Activity() {
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     status.text = "Ready"
+                    // Tapping an image opens AZKTEK image actions, including direct download.
+                    view?.evaluateJavascript("""(function(){
+  if(window.__azktekImageTapInstalled)return;window.__azktekImageTapInstalled=true;
+  document.addEventListener('click',function(e){
+    var img=e.target&&e.target.closest?e.target.closest('img'):null;
+    if(!img)return;
+    var src=img.currentSrc||img.src||img.getAttribute('src');
+    if(!src)return;
+    e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+    try{window.AztekImageActions.showImageMenu(String(src));}catch(err){}
+  },true);
+})();""", null)
                     // Apply AZKTEK's matte-black and soft-gold theme to supported web pages.
                     view?.evaluateJavascript("""(function(){var css=":root{color-scheme:dark!important;--yt-spec-base-background:#0b0b0c!important;--yt-spec-raised-background:#151517!important;--yt-spec-menu-background:#171719!important;--yt-spec-general-background-a:#0b0b0c!important;--yt-spec-general-background-b:#101012!important;--yt-spec-text-primary:#f2f0eb!important;--yt-spec-text-secondary:#b7b2a8!important;--yt-spec-10-percent-layer:rgba(218,183,94,.12)!important}html,body{background:#0b0b0c!important;color:#f2f0eb!important}ytd-app,#content,#page-manager,ytd-browse,ytd-search,ytd-watch-flexy,ytd-masthead,#masthead-container,#chips-wrapper,ytd-mini-guide-renderer,ytd-guide-renderer,ytd-rich-grid-renderer,ytd-rich-item-renderer,ytd-video-renderer,ytd-compact-video-renderer,ytd-menu-popup-renderer,ytd-popup-container,tp-yt-paper-dialog,#container.ytd-searchbox,#rcnt,#searchform,#appbar,#top_nav,.MjjYud,.g,.A8SBwf,.RNNXgb,.aajZCb{background-color:#0b0b0c!important;color:#f2f0eb!important}input,textarea,[role=searchbox],[role=combobox]{background-color:#171719!important;color:#f2f0eb!important;border-color:rgba(218,183,94,.45)!important}a{color:#e3c477!important}button,[role=button]{color:#e7d6a6!important}ytd-thumbnail,#thumbnail,.tile{background-color:#151517!important}::selection{background:rgba(218,183,94,.35)!important}";var style=document.getElementById('azktek-matte-dark');if(!style){style=document.createElement('style');style.id='azktek-matte-dark';document.documentElement.appendChild(style);}style.textContent=css;document.documentElement.style.setProperty('color-scheme','dark','important');})();""", null)
                     if (url != null && !url.startsWith("about:") && !home) {
@@ -627,6 +640,55 @@ class MainActivity : Activity() {
             }
             11 -> { home = false; address.setText(target); web.loadUrl(target) }
         }
+    }
+
+    private inner class ImageTapBridge {
+        @JavascriptInterface
+        fun showImageMenu(imageUrl: String) {
+            runOnUiThread {
+                if (imageUrl.isBlank()) return@runOnUiThread
+                showTappedImageMenu(imageUrl)
+            }
+        }
+    }
+
+    private fun showTappedImageMenu(imageUrl: String) {
+        val options = arrayOf(
+            "Download image",
+            "Open image",
+            "Copy image link",
+            "Share image",
+            "Search image"
+        )
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Image options")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> downloadFromContext(imageUrl)
+                    1 -> { home = false; address.setText(imageUrl); web.loadUrl(imageUrl) }
+                    2 -> {
+                        val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Image URL", imageUrl))
+                        Toast.makeText(this, "Image link copied", Toast.LENGTH_SHORT).show()
+                    }
+                    3 -> shareContextTarget(imageUrl, "Share image")
+                    4 -> navigate("https://lens.google.com/uploadbyurl?url=" + Uri.encode(imageUrl))
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(gold)
+            dialog.listView?.let { list ->
+                list.setBackgroundColor(Color.rgb(33, 33, 35))
+                for (i in 0 until list.childCount) {
+                    (list.getChildAt(i) as? TextView)?.setTextColor(Color.WHITE)
+                }
+            }
+            dialog.findViewById<TextView>(resources.getIdentifier("alertTitle", "id", "android"))?.setTextColor(Color.WHITE)
+        }
+        dialog.show()
     }
 
     private fun downloadFromContext(target: String) {
