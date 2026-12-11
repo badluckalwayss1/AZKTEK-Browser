@@ -914,7 +914,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     menuPopup?.dismiss()
                     when (index) {
-                        0 -> showList("History", history)
+                        0 -> showHistoryPage()
                         1 -> showList("Bookmarks", bookmarks)
                         2 -> openDownloads()
                         3 -> showTabs()
