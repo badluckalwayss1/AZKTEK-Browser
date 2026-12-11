@@ -64,34 +64,27 @@ class MainActivity : Activity() {
 
     private fun buildUi() {
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(5), dp(5), dp(5)) }
-        top.addView(button("⌂") { showHome() })
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(5), dp(8), dp(5))
+        }
         top.addView(TextView(this).apply {
-            text = "♛ AZKTEK"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(gold); gravity = Gravity.CENTER_VERTICAL
+            text = "♛"; textSize = 27f; setTextColor(gold); gravity = Gravity.CENTER
+            background = rounded(panel, 50)
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        top.addView(TextView(this).apply {
+            text = "AZKTEK"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(gold); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(9), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        top.addView(button("▢ ${tabs.size}") { showTabs() })
+        top.addView(TextView(this).apply {
+            text = "Browse freely"; textSize = 12f; setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER; background = rounded(panel, 28)
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+        })
+        top.addView(button("●") { showSettings() })
         top.addView(button("⋮") { showMenu() })
         root.addView(top)
-
-        val searchRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(4), dp(10), dp(8))
-        }
-        address = EditText(this).apply {
-            hint = "Search or enter website"; setHintTextColor(Color.LTGRAY)
-            setTextColor(Color.WHITE); textSize = 15f; setSingleLine(true)
-            imeOptions = EditorInfo.IME_ACTION_GO
-            background = rounded(panel, 24); setPadding(dp(16), 0, dp(12), 0)
-            setOnEditorActionListener { _, action, _ ->
-                if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
-                    navigate(text.toString()); true
-                } else false
-            }
-        }
-        searchRow.addView(address, LinearLayout.LayoutParams(0, dp(46), 1f))
-        searchRow.addView(button("🎙") { voiceSearch() })
-        root.addView(searchRow)
 
         web = WebView(this).apply {
             setBackgroundColor(bg)
@@ -102,12 +95,12 @@ class MainActivity : Activity() {
             settings.javaScriptCanOpenWindowsAutomatically = true
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                    home = url?.startsWith("about:blank") == true
+                    home = url?.startsWith("https://www.google.com/") == true
                     status.text = "Loading…"
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     status.text = "Ready"
-                    if (url != null && !url.startsWith("about:")) {
+                    if (url != null && !url.startsWith("about:") && !home) {
                         address.setText(url)
                         history.remove(url); history.add(0, url)
                         if (history.size > 100) history.removeAt(history.lastIndex)
@@ -117,8 +110,7 @@ class MainActivity : Activity() {
                 }
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val u = request?.url?.toString() ?: return false
-                    if (u.startsWith("http://") || u.startsWith("https://")) return false
-                    return true
+                    return !(u.startsWith("http://") || u.startsWith("https://"))
                 }
             }
             webChromeClient = WebChromeClient()
@@ -129,24 +121,50 @@ class MainActivity : Activity() {
                     req.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
                     req.setTitle(URLUtil.guessFileName(url, contentDisposition, mime))
                     req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    getSystemService(DOWNLOAD_SERVICE).let { (it as DownloadManager).enqueue(req) }
+                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
                     Toast.makeText(this@MainActivity, "Download started", Toast.LENGTH_SHORT).show()
-                } catch (_: Exception) { Toast.makeText(this@MainActivity, "Download unavailable", Toast.LENGTH_SHORT).show() }
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Download unavailable", Toast.LENGTH_SHORT).show()
+                }
             }
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        status = TextView(this).apply {
+            text = "Ready"; textSize = 10f; setTextColor(Color.GRAY)
+            setPadding(dp(12), dp(1), dp(12), dp(1))
+        }
 
-        status = TextView(this).apply { text = "Ready"; textSize = 11f; setTextColor(Color.GRAY); setPadding(dp(12), dp(2), dp(12), dp(2)) }
-        root.addView(status)
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(3)) }
-        bottom.addView(button("⌂") { showHome() }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        bottom.addView(button("←") { if (web.canGoBack()) web.goBack() })
-        bottom.addView(button("→") { if (web.canGoForward()) web.goForward() })
-        bottom.addView(button("↓") { openDownloads() }, LinearLayout.LayoutParams(0, dp(54), 1f))
-        bottom.addView(button("▢ ${tabs.size}") { showTabs() })
+        val searchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+        }
+        searchRow.addView(button("＋") { newTab() })
+        address = EditText(this).apply {
+            hint = "Search or site"; setHintTextColor(Color.GRAY); setTextColor(Color.BLACK)
+            textSize = 15f; setSingleLine(true); imeOptions = EditorInfo.IME_ACTION_GO
+            gravity = Gravity.CENTER; background = rounded(Color.WHITE, 32)
+            setPadding(dp(18), 0, dp(18), 0)
+            setOnEditorActionListener { _, action, _ ->
+                if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
+                    navigate(text.toString()); true
+                } else false
+            }
+        }
+        searchRow.addView(address, LinearLayout.LayoutParams(0, dp(50), 1f))
+        searchRow.addView(button("🎙") { voiceSearch() })
+        root.addView(searchRow)
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            setPadding(dp(5), dp(2), dp(5), dp(3))
+        }
+        bottom.addView(button("♧") { shareCurrentPage() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("⌂") { showHome() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("▢ " + tabs.size) { showTabs() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(bottom)
         setContentView(root)
-        // Keep AZKTEK's own bottom toolbar above Android's system navigation area.
         root.setOnApplyWindowInsetsListener { view, insets ->
             val left: Int
             val topInset: Int
@@ -154,10 +172,7 @@ class MainActivity : Activity() {
             val bottomInset: Int
             if (Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                left = bars.left
-                topInset = bars.top
-                right = bars.right
-                bottomInset = bars.bottom
+                left = bars.left; topInset = bars.top; right = bars.right; bottomInset = bars.bottom
             } else {
                 @Suppress("DEPRECATION")
                 run {
