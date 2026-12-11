@@ -1,5 +1,10 @@
 from pathlib import Path
 
+manifest_path = Path("app/src/main/AndroidManifest.xml")
+manifest = manifest_path.read_text(encoding="utf-8")
+manifest = manifest.replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"', 1)
+manifest_path.write_text(manifest, encoding="utf-8")
+
 p = Path("app/src/main/java/com/azktek/browser/MainActivity.kt")
 s = p.read_text(encoding="utf-8")
 
