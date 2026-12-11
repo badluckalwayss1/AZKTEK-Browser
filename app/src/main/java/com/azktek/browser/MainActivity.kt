@@ -471,7 +471,7 @@ class MainActivity : Activity() {
                 setColor(Color.WHITE)
                 cornerRadius = dp(40).toFloat()
             }
-            setPadding(dp(54), 0, dp(54), 0)
+            setPadding(dp(48), 0, dp(48), 0)
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
                     navigate(text.toString()); true
@@ -485,14 +485,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(190, 155, 55))
             setOnClickListener { newTab() }
-        }, FrameLayout.LayoutParams(dp(48), -1, Gravity.START or Gravity.CENTER_VERTICAL))
+        }, FrameLayout.LayoutParams(dp(42), -1, Gravity.START or Gravity.CENTER_VERTICAL))
         searchGlow.addView(TextView(this).apply {
             text = "🎙"
             textSize = 19f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(85, 85, 90))
             setOnClickListener { voiceSearch() }
-        }, FrameLayout.LayoutParams(dp(48), -1, Gravity.END or Gravity.CENTER_VERTICAL))
+        }, FrameLayout.LayoutParams(dp(42), -1, Gravity.END or Gravity.CENTER_VERTICAL))
         searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
         root.addView(searchRow)
 
@@ -537,6 +537,7 @@ class MainActivity : Activity() {
                     super.onDraw(canvas)
                     canvas.save()
                     canvas.translate(width / 2f, height / 2f)
+                    canvas.scale(1.10f, 1.10f)
                     when (kind) {
                         // Share: slim connected nodes, like the Yandex toolbar.
                         0 -> {
