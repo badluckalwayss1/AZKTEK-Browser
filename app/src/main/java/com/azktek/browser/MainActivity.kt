@@ -37,14 +37,10 @@ class MainActivity : Activity() {
     private val tabPreviews = mutableListOf<Bitmap?>()
     private var currentTab = 0
     private val VOICE = 401
+    private val INITIAL_PERMISSIONS = 402
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!getSharedPreferences("azktek", MODE_PRIVATE).getBoolean("welcome_accepted", false)) {
-            startActivity(Intent(this, WelcomeActivity::class.java))
-            finish()
-            return
-        }
         window.statusBarColor = bg
         window.navigationBarColor = bg
         // Draw the app background behind system bars, then inset the entire browser UI.
@@ -61,6 +57,44 @@ class MainActivity : Activity() {
         tabPreviews.add(null)
         buildUi()
         showHome()
+        requestInitialPermissionsOnce()
+    }
+
+    private fun requestInitialPermissionsOnce() {
+        if (prefs.getBoolean("initial_permissions_requested", false)) return
+        prefs.edit().putBoolean("initial_permissions_requested", true).apply()
+        val needed = arrayOf(
+            android.Manifest.permission.RECORD_AUDIO,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            android.Manifest.permission.ACCESS_FINE_LOCATION
+        ).filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (needed.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("AZKTEK permissions")
+            .setMessage(
+                "Allow microphone access for voice search and compatible website voice features. " +
+                "Allow location access for GPS and location-aware websites. " +
+                "You can deny either permission and continue browsing, or enable it later in Android Settings. " +
+                "Audio playback does not require a separate permission."
+            )
+            .setPositiveButton("Continue") { _, _ ->
+                requestPermissions(needed.toTypedArray(), INITIAL_PERMISSIONS)
+            }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == INITIAL_PERMISSIONS && grantResults.any {
+                it == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }) {
+            Toast.makeText(this, "Permission settings updated", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun applySystemBarInsets(target: View) {
@@ -134,6 +168,7 @@ class MainActivity : Activity() {
             addJavascriptInterface(ImageTapBridge(), "AztekImageActions")
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.setGeolocationEnabled(true)
             settings.loadsImagesAutomatically = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.javaScriptCanOpenWindowsAutomatically = true
@@ -172,6 +207,29 @@ class MainActivity : Activity() {
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest?) {
+                    val canUseMicrophone =
+                        checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                    val allowed = request?.resources
+                        ?.filter { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE && canUseMicrophone }
+                        ?.toTypedArray()
+                    if (request != null && !allowed.isNullOrEmpty()) request.grant(allowed)
+                    else request?.deny()
+                }
+
+                override fun onGeolocationPermissionsShowPrompt(
+                    origin: String?,
+                    callback: GeolocationPermissions.Callback?
+                ) {
+                    val hasLocation =
+                        checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                        checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                    callback?.invoke(origin, hasLocation, false)
+                }
+
                 override fun onCreateWindow(
                     view: WebView?,
                     isDialog: Boolean,
