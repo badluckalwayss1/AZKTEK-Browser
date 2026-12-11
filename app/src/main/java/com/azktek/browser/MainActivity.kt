@@ -138,10 +138,10 @@ class MainActivity : Activity() {
         status = TextView(this).apply { text = "Ready"; textSize = 11f; setTextColor(Color.GRAY); setPadding(dp(12), dp(2), dp(12), dp(2)) }
         root.addView(status)
         val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(3)) }
-        bottom.addView(button("⌂\nHome") { showHome() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        bottom.addView(button("⌂") { showHome() }, LinearLayout.LayoutParams(0, dp(54), 1f))
         bottom.addView(button("←") { if (web.canGoBack()) web.goBack() })
         bottom.addView(button("→") { if (web.canGoForward()) web.goForward() })
-        bottom.addView(button("↓\nDownloads") { openDownloads() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        bottom.addView(button("↓") { openDownloads() }, LinearLayout.LayoutParams(0, dp(54), 1f))
         bottom.addView(button("▢ ${tabs.size}") { showTabs() })
         root.addView(bottom)
         setContentView(root)
