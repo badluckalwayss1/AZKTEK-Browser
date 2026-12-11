@@ -801,33 +801,28 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(4), dp(5), dp(4))
-            setBackgroundColor(Color.rgb(27, 27, 29))
+            setBackgroundColor(Color.rgb(39, 39, 41))
         }
-        bottom.addView(button("▢  ${tabs.size}") { setContentView(root) },
-            LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("◉") {
-            if (!incognitoMode) {
-                CookieManager.getInstance().removeAllCookies(null)
-                CookieManager.getInstance().flush()
-                CookieManager.getInstance().setAcceptCookie(false)
-                web.settings.domStorageEnabled = false
-                incognitoMode = true
-                web.clearCache(true)
-                web.clearHistory()
-                Toast.makeText(this, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
-            } else {
-                CookieManager.getInstance().setAcceptCookie(true)
-                web.settings.domStorageEnabled = true
-                incognitoMode = false
-                Toast.makeText(this, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
+        fun recentNavIcon(glyph: String, label: String, action: () -> Unit) =
+            TextView(this).apply {
+                text = glyph
+                contentDescription = label
+                textSize = 29f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener { action() }
             }
-        }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("♧") { showList("Bookmarks", bookmarks) },
-            LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("◷") { showHistoryPage() },
-            LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("＋") { newTab() },
-            LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(recentNavIcon("♧", "Bookmarks") { showList("Bookmarks", bookmarks) },
+            LinearLayout.LayoutParams(0, dp(58), 1f))
+        bottom.addView(recentNavIcon("◷", "History") { showHistoryPage() },
+            LinearLayout.LayoutParams(0, dp(58), 1f))
+        bottom.addView(recentNavIcon("▢", "Recent tabs") { showTabs() },
+            LinearLayout.LayoutParams(0, dp(58), 1f))
+        bottom.addView(recentNavIcon("⊞", "New tab") { newTab() },
+            LinearLayout.LayoutParams(0, dp(58), 1f))
+        bottom.addView(recentNavIcon("☰", "Browser menu") { showMenu() },
+            LinearLayout.LayoutParams(0, dp(58), 1f))
         tabScreen.addView(bottom)
         setContentView(tabScreen)
         // Recent Tabs is a separate root view: apply status/navigation bar insets here too.
