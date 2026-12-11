@@ -94,13 +94,6 @@ class MainActivity : Activity() {
             addJavascriptInterface(ImageTapBridge(), "AztekImageActions")
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            // Force dark rendering for web pages (YouTube, Google Search and other sites).
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                settings.forceDark = WebSettings.FORCE_DARK_ON
-            }
-            if (Build.VERSION.SDK_INT >= 33) {
-                settings.isAlgorithmicDarkeningAllowed = true
-            }
             settings.loadsImagesAutomatically = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.javaScriptCanOpenWindowsAutomatically = true
@@ -124,8 +117,6 @@ class MainActivity : Activity() {
     try{window.AztekImageActions.showImageMenu(String(src));}catch(err){}
   },true);
 })();""", null)
-                    // Keep Google search text readable on matte-black pages, including dynamic result updates.
-                    view?.evaluateJavascript("""(function(){var css=":root{color-scheme:dark!important;--yt-spec-base-background:#0b0b0c!important;--yt-spec-raised-background:#151517!important;--yt-spec-menu-background:#171719!important;--yt-spec-general-background-a:#0b0b0c!important;--yt-spec-general-background-b:#101012!important;--yt-spec-text-primary:#f2f0eb!important;--yt-spec-text-secondary:#b7b2a8!important;--yt-spec-10-percent-layer:rgba(218,183,94,.12)!important}\nhtml,body{background:#0b0b0c!important;color:#f2f0eb!important}\nbody *:not(svg):not(path):not(img):not(video):not(canvas):not(picture){color:#e9e5dc!important}\na{color:#e3c477!important}\nbutton,[role=button]{color:#e7d6a6!important}\ninput,textarea,[role=searchbox],[role=combobox]{background:#171719!important;color:#f2f0eb!important;border:1px solid rgba(218,183,94,.45)!important}\n#searchform,.RNNXgb,.A8SBwf,#APjFqb,.a4bIc,.gLFyf{background:#171719!important;color:#f2f0eb!important}\n#searchform input,.RNNXgb input,#APjFqb,.gLFyf{background:transparent!important;color:#f2f0eb!important}\n#rcnt,#main,#center_col,#rhs,#rso,#topstuff,.MjjYud,.g,.s,.VwiC3b,.LC20lb,.DKV0Md,.aajZCb,.G43f7e,.wM6W7d,.sbct,.OBMEnb,.o3j99,.ayzqOc,.F9PbJd,.q0v0Q,.eIPGRd{background-color:#0b0b0c!important;color:#e9e5dc!important}\n#rcnt *:not(svg):not(path):not(img),#rso *:not(svg):not(path):not(img),#center_col *:not(svg):not(path):not(img){color:#e9e5dc!important}\n#rso a,#center_col a{color:#e3c477!important}\nytd-app,#content,#page-manager,ytd-browse,ytd-search,ytd-watch-flexy,ytd-masthead,#masthead-container,#chips-wrapper,ytd-mini-guide-renderer,ytd-guide-renderer,ytd-rich-grid-renderer,ytd-rich-item-renderer,ytd-video-renderer,ytd-compact-video-renderer,ytd-menu-popup-renderer,ytd-popup-container,tp-yt-paper-dialog,#container.ytd-searchbox{background-color:#0b0b0c!important;color:#f2f0eb!important}\nytd-thumbnail,#thumbnail,.tile{background-color:#151517!important}\n::selection{background:rgba(218,183,94,.35)!important}";function apply(){var root=document.documentElement;if(!root)return;var style=document.getElementById('azktek-matte-dark');if(!style){style=document.createElement('style');style.id='azktek-matte-dark';root.appendChild(style);}if(style.textContent!==css)style.textContent=css;root.style.setProperty('color-scheme','dark','important');}apply();if(!window.__azktekDarkObserver){window.__azktekDarkObserver=new MutationObserver(function(){apply();});window.__azktekDarkObserver.observe(document.documentElement,{childList:true,subtree:true});}})();""", null)
                     if (url != null && !url.startsWith("about:") && !home) {
                         address.setText(url)
                         history.remove(url); history.add(0, url)
