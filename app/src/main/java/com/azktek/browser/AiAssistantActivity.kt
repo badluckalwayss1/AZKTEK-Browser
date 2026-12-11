@@ -19,7 +19,7 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * AZKTEK AI chat screen. The API key stays on the configured backend, never in the APK.
+ * Gemini AI chat screen. The API key stays on the configured backend, never in the APK.
  */
 class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
     private val bg = Color.rgb(12, 12, 16)
@@ -69,7 +69,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
         header.addView(LinearLayout(this@AiAssistantActivity).apply {
             orientation = LinearLayout.VERTICAL
             addView(TextView(this@AiAssistantActivity).apply {
-                text = "AZKTEK AI"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
+                text = "Gemini AI"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.WHITE)
             })
             addView(TextView(this@AiAssistantActivity).apply {
@@ -82,7 +82,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(header)
 
         val intro = TextView(this).apply {
-            text = "Hello! I'm AZKTEK AI. Ask me anything, or tap the microphone to talk."
+            text = "Hello! I'm Gemini AI. Ask me anything, or tap the microphone to talk."
             textSize = 14f; setTextColor(Color.rgb(218, 218, 228))
             setPadding(dp(16), dp(14), dp(16), dp(12))
         }
@@ -117,7 +117,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(10), dp(8), dp(10), dp(10))
         }
         input = EditText(this).apply {
-            hint = "Message AZKTEK AI"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
+            hint = "Message Gemini AI"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
             textSize = 15f; minLines = 1; maxLines = 4
             imeOptions = EditorInfo.IME_ACTION_SEND
             setPadding(dp(15), dp(10), dp(15), dp(10))
@@ -208,7 +208,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
             } catch (error: Exception) {
                 runOnUiThread {
                     if (messages.childCount > 0) messages.removeViewAt(messages.childCount - 1)
-                    addBubble("I couldn't reach AZKTEK AI. Check your internet connection and backend URL. Details: ${error.message ?: "connection error"}", false)
+                    addBubble("I couldn't reach Gemini AI. Check your internet connection and backend URL. Details: ${error.message ?: "connection error"}", false)
                 }
             }
         }.start()
@@ -219,7 +219,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, selectedLocale())
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to AZKTEK AI")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to Gemini AI")
             }
             startActivityForResult(intent, voiceRequest)
         } catch (_: Exception) {
@@ -271,7 +271,7 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
             background = rounded(panel, 12)
         }
         val tokenField = EditText(this).apply {
-            hint = "AZKTEK app token"
+            hint = "AZKTEK app access token"
             setText(prefs.getString("azktek_ai_token", ""))
             setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -285,8 +285,8 @@ class AiAssistantActivity : Activity(), TextToSpeech.OnInitListener {
             addView(tokenField)
         }
         AlertDialog.Builder(this)
-            .setTitle("Connect AZKTEK AI")
-            .setMessage("Enter your deployed secure AI backend URL and app token. Keep your OpenAI API key on the backend server, never in this app.")
+            .setTitle("Connect Gemini AI")
+            .setMessage("Enter your deployed secure AI backend URL and app token. Keep your Gemini API key on the backend server, never in this app.")
             .setView(fields)
             .setNegativeButton("Later", null)
             .setPositiveButton("Save") { _, _ ->
