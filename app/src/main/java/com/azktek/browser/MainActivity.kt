@@ -296,7 +296,7 @@ class MainActivity : Activity() {
         }
         bottom.addView(button("♧") { shareCurrentPage() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("⌂") { showHome() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(button("✦") { openAlice() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("▢ " + tabs.size) { showTabs() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(bottom)
