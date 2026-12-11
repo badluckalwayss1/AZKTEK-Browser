@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.os.Build
 import android.content.*
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.speech.RecognizerIntent
 import android.view.*
@@ -249,13 +251,159 @@ class MainActivity : Activity() {
         Toast.makeText(this, "New tab", Toast.LENGTH_SHORT).show()
     }
     private fun showTabs() {
-        val names = tabs.mapIndexed { i, u -> "Tab ${i + 1}: " + (u.ifBlank { "Home" }.take(48)) }.toTypedArray()
-        AlertDialog.Builder(this).setTitle("Recent Tabs").setItems(names) { _, which ->
-            currentTab = which
-            val u = tabs[which]
-            if (u.isBlank()) showHome() else { address.setText(u); web.loadUrl(u) }
-        }.setPositiveButton("New tab") { _, _ -> newTab() }.setNegativeButton("Close", null).show()
+        val tabScreen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(18, 18, 20))
+        }
+
+        // Yandex-inspired tab overview header.
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setBackgroundColor(Color.rgb(39, 39, 42))
+        }
+        header.addView(button("⌕") {
+            val field = EditText(this).apply { hint = "Search open tabs"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
+            AlertDialog.Builder(this).setTitle("Search tabs").setView(field)
+                .setPositiveButton("Search") { _, _ ->
+                    val q = field.text.toString().trim().lowercase()
+                    val match = tabs.indexOfFirst { it.lowercase().contains(q) }
+                    if (match >= 0) selectTab(match)
+                    else Toast.makeText(this, "No matching tab", Toast.LENGTH_SHORT).show()
+                }.setNegativeButton("Cancel", null).show()
+        })
+        header.addView(TextView(this).apply {
+            text = "AZKTEK  ▾"; textSize = 19f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        header.addView(button("▤") { showMenu() })
+        header.addView(button("▤̸") {
+            AlertDialog.Builder(this).setTitle("Close all tabs?")
+                .setMessage("This will close all open tabs.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Close all") { _, _ ->
+                    tabs.clear(); tabs.add(""); currentTab = 0
+                    setContentView(root); showHome()
+                }.show()
+        })
+        tabScreen.addView(header)
+
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(12), dp(10), dp(16))
+        }
+        var row: LinearLayout? = null
+        tabs.forEachIndexed { index, url ->
+            if (index % 2 == 0) {
+                row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.TOP
+                }
+                list.addView(row, LinearLayout.LayoutParams(-1, -2))
+            }
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(5), dp(5), dp(5), dp(14))
+                setOnClickListener { selectTab(index) }
+            }
+            val preview = FrameLayout(this).apply {
+                background = rounded(Color.rgb(43, 43, 46), 18)
+                clipToOutline = true
+            }
+            val previewImage = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(if (index == currentTab) Color.WHITE else Color.rgb(30, 30, 33))
+            }
+            if (index == currentTab && web.width > 0 && web.height > 0) {
+                try {
+                    val bitmap = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.ARGB_8888)
+                    web.draw(Canvas(bitmap))
+                    previewImage.setImageBitmap(bitmap)
+                } catch (_: Exception) { }
+            } else {
+                val host = url.removePrefix("https://").removePrefix("http://").substringBefore("/")
+                preview.addView(TextView(this).apply {
+                    text = if (url.isBlank()) "AZKTEK\nNew tab" else host
+                    textSize = 16f; gravity = Gravity.CENTER
+                    setTextColor(Color.LTGRAY); setPadding(dp(8), dp(8), dp(8), dp(8))
+                }, FrameLayout.LayoutParams(-1, -1))
+            }
+            preview.addView(previewImage, FrameLayout.LayoutParams(-1, dp(205)))
+            val close = TextView(this).apply {
+                text = "×"; textSize = 25f; gravity = Gravity.CENTER
+                setTextColor(Color.WHITE); background = rounded(Color.rgb(125, 125, 130), 30)
+                elevation = dp(4).toFloat()
+                setOnClickListener { closeTab(index) }
+            }
+            val closeParams = FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END)
+            closeParams.setMargins(0, dp(8), dp(8), 0)
+            preview.addView(close, closeParams)
+            card.addView(preview, LinearLayout.LayoutParams(-1, dp(205)))
+            val label = if (url.isBlank()) "New tab" else url.removePrefix("https://").removePrefix("http://").take(42)
+            card.addView(TextView(this).apply {
+                text = label; textSize = 14f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(Color.WHITE); setPadding(dp(3), dp(8), dp(3), 0)
+            })
+            row?.addView(card, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        if (tabs.size % 2 == 1) {
+            row?.addView(View(this), LinearLayout.LayoutParams(0, dp(10), 1f))
+        }
+        scroll.addView(list)
+        tabScreen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        // Yandex-like bottom navigation for saved pages, history, tabs, new tab and menu.
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(5), dp(4), dp(5))
+            setBackgroundColor(Color.rgb(39, 39, 42))
+        }
+        bottom.addView(button("♧") { showList("Bookmarks", bookmarks) }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(button("◷") { showList("History", history) }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(TextView(this).apply {
+            text = "▢"; textSize = 27f; gravity = Gravity.CENTER
+            setTextColor(gold); setOnClickListener { setContentView(root) }
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(button("＋") { newTab(); setContentView(root) }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        tabScreen.addView(bottom)
+        setContentView(tabScreen)
     }
+
+    private fun selectTab(index: Int) {
+        if (index !in tabs.indices) return
+        currentTab = index
+        val url = tabs[index]
+        setContentView(root)
+        if (url.isBlank()) showHome() else {
+            home = false
+            address.setText(url)
+            web.loadUrl(url)
+        }
+    }
+
+    private fun closeTab(index: Int) {
+        if (index !in tabs.indices) return
+        tabs.removeAt(index)
+        if (tabs.isEmpty()) tabs.add("")
+        if (currentTab >= tabs.size) currentTab = tabs.lastIndex
+        else if (index < currentTab) currentTab--
+        if (index == currentTab || tabs.size == 1 && tabs[0].isBlank()) {
+            val url = tabs[currentTab]
+            setContentView(root)
+            if (url.isBlank()) showHome() else {
+                home = false
+                address.setText(url)
+                web.loadUrl(url)
+            }
+        } else {
+            showTabs()
+        }
+    }
+
     private fun showMenu() {
         val items = arrayOf("History", "Bookmarks", "Downloads", "Recent Tabs", "Settings", "Add bookmark", "New tab")
         AlertDialog.Builder(this).setTitle("AZKTEK Browser").setItems(items) { _, which ->
