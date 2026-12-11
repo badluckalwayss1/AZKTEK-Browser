@@ -32,19 +32,8 @@ new = '''            setDownloadListener { url, userAgent, contentDisposition, m
                     Toast.makeText(this@MainActivity, "Downloading inside AZKTEK…", Toast.LENGTH_SHORT).show()
                     Thread {
                         try {
-                            val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                                instanceFollowRedirects = true
-                                connectTimeout = 20000
-                                readTimeout = 30000
-                                if (!userAgent.isNullOrBlank()) setRequestProperty("User-Agent", userAgent)
-                                if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
-                                if (!referer.isNullOrBlank()) setRequestProperty("Referer", referer)
-                            }
-                            connection.connect()
-                            val code = connection.responseCode
-                            if (code !in 200..299) throw java.io.IOException("HTTP $code")
                             val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                            if (!directory.exists()) directory.mkdirs()
+                            if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Cannot create AZKTEK Downloads folder")
                             val safeName = suggestedName.replace(Regex("[\\\\/:*?\\"<>|]"), "_").ifBlank { "download" }
                             var target = java.io.File(directory, safeName)
                             var index = 1
@@ -53,11 +42,51 @@ new = '''            setDownloadListener { url, userAgent, contentDisposition, m
                                 target = java.io.File(directory, safeName.substring(0, dot) + " (" + index++ + ")" + safeName.substring(dot))
                             }
                             val temporary = java.io.File(directory, target.name + ".part")
-                            connection.inputStream.use { input ->
-                                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                            var lastError: Exception? = null
+                            var completed = false
+                            for (attempt in 1..3) {
+                                var connection: java.net.HttpURLConnection? = null
+                                try {
+                                    connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                                        instanceFollowRedirects = true
+                                        connectTimeout = 60000
+                                        readTimeout = 60000
+                                        useCaches = false
+                                        setRequestProperty("Accept-Encoding", "identity")
+                                        setRequestProperty("Connection", "close")
+                                        if (!userAgent.isNullOrBlank()) setRequestProperty("User-Agent", userAgent)
+                                        if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
+                                        if (!referer.isNullOrBlank()) setRequestProperty("Referer", referer)
+                                    }
+                                    connection.connect()
+                                    val code = connection.responseCode
+                                    if (code !in 200..299) throw java.io.IOException("HTTP $code")
+                                    connection.inputStream.buffered().use { input ->
+                                        temporary.outputStream().buffered().use { output ->
+                                            val buffer = ByteArray(64 * 1024)
+                                            while (true) {
+                                                val count = input.read(buffer)
+                                                if (count < 0) break
+                                                output.write(buffer, 0, count)
+                                            }
+                                            output.flush()
+                                        }
+                                    }
+                                    if (connection.contentLengthLong > 0 && temporary.length() != connection.contentLengthLong) {
+                                        throw java.io.IOException("Incomplete file: received ${temporary.length()} of ${connection.contentLengthLong} bytes")
+                                    }
+                                    completed = true
+                                    break
+                                } catch (e: Exception) {
+                                    lastError = e
+                                    temporary.delete()
+                                    if (attempt < 3) Thread.sleep(1200L * attempt)
+                                } finally {
+                                    connection?.disconnect()
+                                }
                             }
+                            if (!completed) throw java.io.IOException("Download stopped after 3 attempts: ${lastError?.localizedMessage ?: "connection interrupted"}")
                             if (!temporary.renameTo(target)) throw java.io.IOException("Could not save downloaded file")
-                            connection.disconnect()
                             runOnUiThread {
                                 Toast.makeText(this@MainActivity, "Saved in AZKTEK Downloads: ${target.name}", Toast.LENGTH_LONG).show()
                             }
