@@ -1177,8 +1177,9 @@ class MainActivity : Activity() {
                     val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
                     outputFile = java.io.File(directory, safeName.substring(0, dot) + " (" + index++ + ")" + safeName.substring(dot))
                 }
-                partFile = java.io.File(directory, outputFile.name + ".part")
-                connection = (java.net.URL(target).openConnection() as java.net.HttpURLConnection).apply {
+                val tempFile = java.io.File(directory, outputFile.name + ".part")
+                partFile = tempFile
+                val conn = (java.net.URL(target).openConnection() as java.net.HttpURLConnection).apply {
                     instanceFollowRedirects = true
                     connectTimeout = 30000
                     readTimeout = 120000
@@ -1188,12 +1189,13 @@ class MainActivity : Activity() {
                     if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
                     if (!referer.isNullOrBlank()) setRequestProperty("Referer", referer)
                 }
-                connection.connect()
-                val code = connection.responseCode
+                connection = conn
+                conn.connect()
+                val code = conn.responseCode
                 if (code !in 200..299) throw java.io.IOException("Server returned HTTP $code")
-                val expected = connection.contentLengthLong
-                connection.inputStream.buffered().use { input ->
-                    partFile.outputStream().buffered().use { output ->
+                val expected = conn.contentLengthLong
+                conn.inputStream.buffered().use { input ->
+                    tempFile.outputStream().buffered().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             val count = input.read(buffer)
@@ -1203,10 +1205,10 @@ class MainActivity : Activity() {
                         output.flush()
                     }
                 }
-                if (expected > 0 && partFile.length() != expected) {
-                    throw java.io.IOException("Incomplete transfer (${partFile.length()} of $expected bytes)")
+                if (expected > 0 && tempFile.length() != expected) {
+                    throw java.io.IOException("Incomplete transfer (${tempFile.length()} of $expected bytes)")
                 }
-                if (!partFile.renameTo(outputFile)) throw java.io.IOException("Could not save the downloaded file")
+                if (!tempFile.renameTo(outputFile)) throw java.io.IOException("Could not save the downloaded file")
                 runOnUiThread {
                     Toast.makeText(this, "Saved in AZKTEK Downloads: ${outputFile.name}", Toast.LENGTH_LONG).show()
                 }
