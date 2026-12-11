@@ -62,6 +62,27 @@ class MainActivity : Activity() {
         showHome()
     }
 
+    private fun applySystemBarInsets(target: View) {
+        target.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                android.graphics.Insets.of(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        target.requestApplyInsets()
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun button(label: String, action: () -> Unit): TextView {
         return TextView(this).apply {
@@ -270,27 +291,7 @@ class MainActivity : Activity() {
         bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(bottom)
         setContentView(root)
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            val left: Int
-            val topInset: Int
-            val right: Int
-            val bottomInset: Int
-            if (Build.VERSION.SDK_INT >= 30) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                left = bars.left; topInset = bars.top; right = bars.right; bottomInset = bars.bottom
-            } else {
-                @Suppress("DEPRECATION")
-                run {
-                    left = insets.systemWindowInsetLeft
-                    topInset = insets.systemWindowInsetTop
-                    right = insets.systemWindowInsetRight
-                    bottomInset = insets.systemWindowInsetBottom
-                }
-            }
-            view.setPadding(left, topInset, right, bottomInset)
-            insets
-        }
-        root.requestApplyInsets()
+        applySystemBarInsets(root)
     }
 
     private fun homeHtml() = """
@@ -568,6 +569,8 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(50), 1f))
         tabScreen.addView(bottom)
         setContentView(tabScreen)
+        // Recent Tabs is a separate root view: apply status/navigation bar insets here too.
+        applySystemBarInsets(tabScreen)
     }
 
     private fun showWorkspacePicker() {
