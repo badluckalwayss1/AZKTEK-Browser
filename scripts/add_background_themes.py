@@ -207,7 +207,47 @@ if "private fun homeThemeCss()" not in src:
     full_viewport_css = (
         '\n      html,body{width:100%;min-height:100%;height:100%;margin:0;background:transparent!important}\n'
         '      html{background:transparent!important} body{min-height:100vh;background:transparent!important;background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100vh}\n'
-        '      ' + '$' + '{homeThemeCss()}\n'
+        '      ' + '
+    )
+    src = src[:style_end] + full_viewport_css + src[style_end:]
+    src = src.replace(helpers + marker, helpers + css_method + marker, 1)
+
+marker = '    private fun showHome() {\n        home = true'
+if marker not in src:
+    raise SystemExit("showHome marker not found")
+src = src.replace(marker, '    private fun showHome() {\n        root.background = homeThemeBackground()\n        web.setBackgroundColor(homeThemeBaseColor())\n        home = true', 1)
+src = src.replace('        home = false; address.setText(url); web.loadUrl(url)',
+                  '        home = false; web.setBackgroundColor(bg); root.setBackgroundColor(bg); address.setText(url); web.loadUrl(url)', 1)
+if "private fun homeThemeBackground()" not in src:
+    marker = "    private fun homeHtml() = \"\"\""
+    if marker not in src:
+        raise SystemExit("homeHtml marker not found for native theme background")
+    native_background = r'''    private fun homeThemeBackground(): GradientDrawable {
+        val colors = when (prefs.getString("home_theme", "azktek_dark")) {
+            "white" -> intArrayOf(Color.WHITE, Color.rgb(235, 240, 248))
+            "cream" -> intArrayOf(Color.rgb(255, 248, 233), Color.rgb(238, 224, 196))
+            "miui_blue" -> intArrayOf(Color.rgb(16, 30, 67), Color.rgb(32, 27, 80))
+            "miui_orange" -> intArrayOf(Color.rgb(107, 39, 23), Color.rgb(64, 32, 59))
+            "miui_purple" -> intArrayOf(Color.rgb(16, 26, 80), Color.rgb(16, 29, 60))
+            "full_glow" -> intArrayOf(Color.rgb(8, 6, 17), Color.rgb(23, 11, 40), Color.rgb(8, 6, 17))
+            "midnight" -> intArrayOf(Color.rgb(3, 4, 7), Color.rgb(23, 26, 34), Color.rgb(8, 9, 13))
+            "nature" -> intArrayOf(Color.rgb(7, 30, 24), Color.rgb(18, 62, 44), Color.rgb(8, 27, 22))
+            "city" -> intArrayOf(Color.rgb(5, 14, 44), Color.rgb(16, 35, 77), Color.rgb(25, 13, 43))
+            "gold" -> intArrayOf(Color.rgb(8, 8, 7), Color.rgb(27, 23, 14), Color.rgb(9, 8, 6))
+            "neon" -> intArrayOf(Color.rgb(5, 9, 20), Color.rgb(8, 30, 64), Color.rgb(48, 10, 55))
+            "sky" -> intArrayOf(Color.rgb(155, 231, 255), Color.rgb(200, 184, 255), Color.rgb(255, 197, 220))
+            "bangladesh" -> intArrayOf(Color.rgb(0, 59, 44), Color.rgb(0, 106, 78), Color.rgb(0, 59, 44))
+            else -> intArrayOf(Color.rgb(12, 12, 13), Color.rgb(25, 18, 32))
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
+    }
+
+'''
+    src = src.replace(marker, native_background + marker, 1)
+
+path.write_text(src, encoding="utf-8")
+print("Added 14 selectable home themes with persistent selection and styled home page")
+ + '{homeThemeCss().replace("body{background:", "html,body{background:")}\n'
     )
     src = src[:style_end] + full_viewport_css + src[style_end:]
     src = src.replace(helpers + marker, helpers + css_method + marker, 1)
