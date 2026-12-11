@@ -16,8 +16,6 @@ jobs:
         uses: actions/checkout@v4
       - name: Add visual-only VPN demo
         run: python3 scripts/add_fake_vpn.py
-      - name: Fix local HTTP access
-        run: python3 scripts/fix_http_and_downloads.py
       - name: Enable AZKTEK in-app downloads
         run: python3 scripts/enable_in_app_downloads.py
       - name: Set up JDK 17
