@@ -191,31 +191,47 @@ class MainActivity : Activity() {
     private fun homeHtml() = """
       <html><meta name="viewport" content="width=device-width,initial-scale=1">
       <style>
-      body{margin:0;background:#0c0c0d;color:#fff;font-family:Arial;padding:24px}
-      .brand{text-align:center;color:#dab75e;font-size:30px;font-weight:bold;margin:28px 0 8px}
-      .sub{text-align:center;color:#aaa;margin-bottom:30px}
-      .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-      a{background:#1b1b1d;border:1px solid #66542b;border-radius:16px;min-height:116px;display:flex;align-items:center;justify-content:center;text-decoration:none}
-      .logo{width:54px;height:54px;display:block}
-      .ai{margin-top:26px;padding:22px;border-radius:18px;background:#1b1b1d;border:1px solid #b18b38;color:#e3c46d}
-      h3{margin:0 0 8px} .hint{color:#aaa;font-size:13px}
-      </style><div class="brand">♛ AZKTEK</div><div class="sub">Browse beyond limits</div>
+      *{box-sizing:border-box}
+      body{margin:0;background:#111113;color:#f5f5f5;font-family:Arial,sans-serif;padding:18px 16px 30px}
+      .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 10px;margin:20px 0 28px}
+      .item{text-align:center;color:#c9c9ce;text-decoration:none;font-size:12px;min-width:0}
+      .tile{height:68px;width:68px;max-width:100%;margin:0 auto 8px;border-radius:22px;background:#252529;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #0008}
+      svg{width:48px;height:48px}
+      .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .welcome{margin-top:26px;border-radius:20px;background:linear-gradient(135deg,#262629,#19191c);padding:18px;border:1px solid #39393d;color:#d6d6da}
+      .welcome strong{display:block;color:#dfbd70;font-size:17px;margin-bottom:7px}
+      .welcome span{font-size:13px;line-height:1.5;color:#aaa}
+      .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}
+      </style>
       <div class="grid">
-      <a href="https://www.google.com" aria-label="Google"><svg class="logo" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.2 11.4-8.2z"/></svg></a>
-      <a href="https://www.youtube.com" aria-label="YouTube"><svg class="logo" viewBox="0 0 48 48"><rect x="3" y="9" width="42" height="30" rx="9" fill="#FF0033"/><path d="M20 17v14l12-7z" fill="#fff"/></svg></a>
-      <a href="https://www.facebook.com" aria-label="Facebook"><svg class="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#1877F2"/><path fill="#fff" d="M27 42V26h5.4l.8-6.2H27v-4c0-1.8.5-3 3.1-3H33V7.3c-1.2-.2-2.8-.3-4.8-.3-4.8 0-8.1 2.9-8.1 8.3v4.5h-5.4V26h5.4v16z"/></svg></a>
-      <a href="https://www.binance.com" aria-label="Binance"><svg class="logo" viewBox="0 0 48 48" fill="#F3BA2F"><path d="M24 3 32 11 24 19 16 11zM11 16l5.5 5.5L11 27l-5.5-5.5zM37 16l5.5 5.5L37 27l-5.5-5.5zM24 29l8 8-8 8-8-8zM24 16l8 8-8 8-8-8z"/></svg></a>
-      <a href="https://www.wikipedia.org" aria-label="Wikipedia"><svg class="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#f4f4f4"/><path d="m8 15 5 2 5 14 5-14 4 0 5 14 5-14 4-2" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15h8" stroke="#222" stroke-width="2"/></svg></a>
-      <a href="https://www.chatgpt.com" aria-label="ChatGPT"><svg class="logo" viewBox="0 0 48 48" fill="none" stroke="#E8E8E8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7a9 9 0 0 1 8.5 6 9 9 0 0 1 7.8 12.5 9 9 0 0 1-4.5 11.7A9 9 0 0 1 24 43a9 9 0 0 1-8.5-6 9 9 0 0 1-7.8-12.5A9 9 0 0 1 12.2 12 9 9 0 0 1 24 7Z"/><path d="m24 7 0 10 8.5 5M40.3 13 31.5 18l.5 10M40.3 34l-8.8-5-8.5 5M24 43V33l-8.5-5M7.7 35l8.8-5-.5-10M7.7 14l8.8 5 8.5-5"/></svg></a>
-      </div><div class="ai"><h3>✦ AI Assistant</h3><div class="hint">Search the web or ask a question using the address bar.</div></div>
+        <a class="item" href="https://www.google.com"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.2 11.4-8.2z"/></svg></div><div class="label">Google</div></a>
+        <a class="item" href="https://www.youtube.com"><div class="tile"><svg viewBox="0 0 48 48"><rect x="3" y="9" width="42" height="30" rx="9" fill="#ff0033"/><path d="M20 17v14l12-7z" fill="#fff"/></svg></div><div class="label">YouTube</div></a>
+        <a class="item" href="https://www.facebook.com"><div class="tile"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#1877F2"/><path fill="#fff" d="M27 42V26h5.4l.8-6.2H27v-4c0-1.8.5-3 3.1-3H33V7.3c-1.2-.2-2.8-.3-4.8-.3-4.8 0-8.1 2.9-8.1 8.3v4.5h-5.4V26h5.4v16z"/></svg></div><div class="label">Facebook</div></a>
+        <a class="item" href="https://www.binance.com"><div class="tile"><svg viewBox="0 0 48 48" fill="#F3BA2F"><path d="M24 3 32 11 24 19 16 11zM11 16l5.5 5.5L11 27l-5.5-5.5zM37 16l5.5 5.5L37 27l-5.5-5.5zM24 29l8 8-8 8-8-8zM24 16l8 8-8 8-8-8z"/></svg></div><div class="label">Binance</div></a>
+        <a class="item" href="https://www.wikipedia.org"><div class="tile"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#eee"/><path d="m8 15 5 2 5 14 5-14 4 0 5 14 5-14 4-2" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="label">Wikipedia</div></a>
+        <a class="item" href="https://chatgpt.com"><div class="tile"><svg viewBox="0 0 48 48" fill="none" stroke="#eee" stroke-width="3.2" stroke-linecap="round"><path d="M24 7a9 9 0 0 1 8.5 6 9 9 0 0 1 7.8 12.5 9 9 0 0 1-4.5 11.7A9 9 0 0 1 24 43a9 9 0 0 1-8.5-6 9 9 0 0 1-7.8-12.5A9 9 0 0 1 12.2 12 9 9 0 0 1 24 7Z"/></svg></div><div class="label">ChatGPT</div></a>
+        <a class="item" href="https://mail.google.com"><div class="tile"><svg viewBox="0 0 48 48"><rect x="5" y="10" width="38" height="28" rx="5" fill="#fff"/><path d="M7 14 24 27 41 14" fill="none" stroke="#EA4335" stroke-width="5"/></svg></div><div class="label">Gmail</div></a>
+        <a class="item" href="https://maps.google.com"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#34A853" d="M24 4c-9 0-16 7-16 16 0 11 16 25 16 25s16-14 16-25C40 11 33 4 24 4z"/><circle cx="24" cy="20" r="7" fill="#fff"/></svg></div><div class="label">Maps</div></a>
+      </div>
+      <div class="welcome"><strong>Welcome to AZKTEK</strong><span>Your favorite websites, one tap away. Search the web with Google or open a shortcut above.</span></div>
+      <div class="glow"></div>
       </html>
     """.trimIndent()
 
+    private fun shareCurrentPage() {
+        val url = web.url ?: "https://www.google.com"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        startActivity(Intent.createChooser(intent, "Share page"))
+    }
+
     private fun showHome() {
-        home = false
-        address.setText("https://www.google.com")
-        web.loadUrl("https://www.google.com")
-        status.text = "Home"
+        home = true
+        address.setText("")
+        web.loadDataWithBaseURL("https://www.google.com/", homeHtml(), "text/html", "UTF-8", null)
+        status.text = "Ready"
     }
     private fun navigate(raw: String) {
         val s = raw.trim()
