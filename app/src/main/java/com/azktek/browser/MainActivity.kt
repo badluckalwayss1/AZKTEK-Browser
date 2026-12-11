@@ -496,6 +496,7 @@ class MainActivity : Activity() {
         searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
         root.addView(searchRow)
 
+        // Yandex-inspired bottom toolbar. Keep the original AZKTEK actions intact.
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -518,67 +519,78 @@ class MainActivity : Activity() {
                 }
                 init {
                     contentDescription = description
+                    isClickable = true
+                    isFocusable = true
                     setOnClickListener { action() }
                 }
                 override fun onDraw(canvas: Canvas) {
                     super.onDraw(canvas)
                     canvas.save()
                     canvas.translate(width / 2f, height / 2f)
-                    canvas.scale(dp(1).toFloat(), dp(1).toFloat())
                     when (kind) {
+                        // Share: three connected round nodes.
                         0 -> {
-                            stroke.alpha = 105
                             val p = android.graphics.Path().apply {
-                                moveTo(-8f, 0f); lineTo(7f, -8f)
-                                moveTo(-8f, 0f); lineTo(7f, 9f)
+                                moveTo(-9f, 0f); lineTo(7f, -8f)
+                                moveTo(-9f, 0f); lineTo(7f, 8f)
                             }
                             canvas.drawPath(p, stroke)
-                            fill.alpha = 105
-                            canvas.drawCircle(-9f, 0f, 3.2f, fill)
-                            fill.alpha = 255
-                            canvas.drawCircle(9f, -10f, 3.2f, fill)
-                            canvas.drawCircle(9f, 11f, 3.2f, fill)
+                            canvas.drawCircle(-10f, 0f, 3.3f, fill)
+                            canvas.drawCircle(9f, -9f, 3.3f, fill)
+                            canvas.drawCircle(9f, 9f, 3.3f, fill)
                         }
+                        // New tab: rounded square with a centered plus.
                         1 -> {
-                            stroke.alpha = 105
                             canvas.drawRoundRect(-12f, -12f, 12f, 12f, 5f, 5f, stroke)
                             canvas.drawLine(-6f, 0f, 6f, 0f, stroke)
                             canvas.drawLine(0f, -6f, 0f, 6f, stroke)
                         }
+                        // Alice AI: purple circular button with a white droplet mark.
                         2 -> {
-                            stroke.alpha = 255
-                            val p = android.graphics.Path().apply {
-                                moveTo(0f, -17f)
-                                cubicTo(-5f, -10f, -14f, 0f, -14f, 7f)
-                                cubicTo(-14f, 15f, -8f, 19f, 0f, 19f)
-                                cubicTo(8f, 19f, 14f, 15f, 14f, 7f)
-                                cubicTo(14f, 0f, 5f, -10f, 0f, -17f)
+                            val buttonPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                style = android.graphics.Paint.Style.FILL
+                                shader = android.graphics.LinearGradient(
+                                    -18f, -18f, 18f, 18f,
+                                    Color.rgb(153, 82, 255), Color.rgb(91, 52, 222),
+                                    android.graphics.Shader.TileMode.CLAMP
+                                )
+                            }
+                            canvas.drawCircle(0f, 0f, dp(22).toFloat(), buttonPaint)
+                            val droplet = android.graphics.Path().apply {
+                                moveTo(0f, -13f)
+                                cubicTo(-4f, -7f, -10f, 1f, -10f, 6f)
+                                cubicTo(-10f, 12f, -5f, 15f, 0f, 15f)
+                                cubicTo(5f, 15f, 10f, 12f, 10f, 6f)
+                                cubicTo(10f, 1f, 4f, -7f, 0f, -13f)
                                 close()
                             }
-                            canvas.drawPath(p, stroke)
+                            fill.color = Color.WHITE
+                            canvas.drawPath(droplet, fill)
+                            fill.color = Color.WHITE
                         }
+                        // Tabs: two overlapping rounded cards.
                         3 -> {
-                            stroke.alpha = 255
-                            canvas.drawRoundRect(-12f, -14f, 12f, 14f, 4f, 4f, stroke)
-                            fill.alpha = 255
-                            fill.textSize = 12f
-                            canvas.drawText(tabs.size.toString(), 0f, 4f, fill)
+                            canvas.drawRoundRect(-12f, -13f, 8f, 11f, 4f, 4f, stroke)
+                            canvas.drawRoundRect(-7f, -10f, 13f, 14f, 4f, 4f, stroke)
+                            fill.textSize = 10f
+                            canvas.drawText(tabs.size.toString(), 3f, 4f, fill)
                         }
+                        // Menu: three clean horizontal lines.
                         4 -> {
-                            stroke.alpha = 255
-                            canvas.drawLine(-14f, -10f, 14f, -10f, stroke)
-                            canvas.drawLine(-14f, 0f, 14f, 0f, stroke)
-                            canvas.drawLine(-14f, 10f, 14f, 10f, stroke)
+                            canvas.drawLine(-13f, -9f, 13f, -9f, stroke)
+                            canvas.drawLine(-13f, 0f, 13f, 0f, stroke)
+                            canvas.drawLine(-13f, 9f, 13f, 9f, stroke)
                         }
                     }
                     canvas.restore()
                 }
             }
         val itemParams = LinearLayout.LayoutParams(0, dp(54), 1f)
-        bottom.addView(navIcon(0, "Share current page") { shareCurrentPage() }, itemParams)
+        bottom.addView(navIcon(0, "Share current page") { shareCurrentPage() },
+            LinearLayout.LayoutParams(0, dp(54), 1f))
         bottom.addView(navIcon(1, "Open new tab") { newTab() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
-        bottom.addView(navIcon(2, "Open Siri AI") { openAlice() },
+        bottom.addView(navIcon(2, "Open Alice AI") { openAlice() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
         bottom.addView(navIcon(3, "Open tabs") { showTabs() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
