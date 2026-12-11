@@ -963,5 +963,16 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (web.canGoBack() && !home) web.goBack() else showHome()
     }
-    override fun onDestroy() { super.onDestroy(); web.destroy() }
+    override fun onDestroy() {
+        if (::web.isInitialized) {
+            try {
+                web.stopLoading()
+                web.removeJavascriptInterface("AztekImageActions")
+                web.destroy()
+            } catch (error: Exception) {
+                android.util.Log.w("AZKTEK", "WebView cleanup failed", error)
+            }
+        }
+        super.onDestroy()
+    }
 }
