@@ -65,11 +65,12 @@ class MainActivity : Activity() {
     private fun buildUi() {
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(5), dp(5), dp(5)) }
+        top.addView(button("⌂") { showHome() })
         top.addView(TextView(this).apply {
-            text = "♛ AZKTEK"; textSize = 20f; typeface = Typeface.DEFAULT_BOLD
+            text = "♛ AZKTEK"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
             setTextColor(gold); gravity = Gravity.CENTER_VERTICAL
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        top.addView(button("＋") { newTab() })
+        top.addView(button("▢ ${tabs.size}") { showTabs() })
         top.addView(button("⋮") { showMenu() })
         root.addView(top)
 
@@ -196,8 +197,9 @@ class MainActivity : Activity() {
     """.trimIndent()
 
     private fun showHome() {
-        home = true; address.setText("")
-        web.loadDataWithBaseURL("https://azktek.local/", homeHtml(), "text/html", "UTF-8", null)
+        home = false
+        address.setText("https://www.google.com")
+        web.loadUrl("https://www.google.com")
         status.text = "Home"
     }
     private fun navigate(raw: String) {
