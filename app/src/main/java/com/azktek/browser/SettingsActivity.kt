@@ -34,7 +34,43 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = backgroundColor
         window.navigationBarColor = backgroundColor
-        render()
+        try {
+            render()
+        } catch (error: Exception) {
+            android.util.Log.e("AZKTEK-Settings", "Unable to render settings screen", error)
+            showRecoveryScreen(error)
+        }
+    }
+
+    private fun showRecoveryScreen(error: Exception) {
+        val message = error.message ?: error.javaClass.simpleName
+        val recovery = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setBackgroundColor(backgroundColor)
+        }
+        recovery.addView(TextView(this).apply {
+            text = "Settings could not be opened"
+            textSize = 22f
+            setTextColor(textColor)
+        })
+        recovery.addView(TextView(this).apply {
+            text = "AZKTEK has caught a settings-screen error instead of closing.\n\n$message"
+            textSize = 14f
+            setTextColor(mutedColor)
+            setPadding(0, dp(12), 0, dp(20))
+        })
+        recovery.addView(TextView(this).apply {
+            text = "Back to browser"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(textColor)
+            background = rounded(cardColor, 14)
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            setOnClickListener { finish() }
+        })
+        setContentView(recovery)
     }
 
     private fun render() {
