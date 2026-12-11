@@ -98,11 +98,10 @@ new = '''            setDownloadListener { url, userAgent, contentDisposition, m
                     }.start()
                 }
             }'''
-if old not in s:
-    if "Downloading inside AZKTEK" not in s:
-        raise SystemExit("Could not find current download listener; no source changes made.")
-else:
+if old in s:
     s = s.replace(old, new, 1)
+elif "startInAppDownload(url, userAgent, contentDisposition, mime)" not in s:
+    raise SystemExit("Could not find a recognized download listener; no source changes made.")
 
 start = s.index("    private fun openDownloads() {")
 end = s.index("    private fun showSettings() {", start)
