@@ -2,6 +2,7 @@ package com.azktek.browser
 
 import android.app.*
 import android.os.Bundle
+import android.os.Build
 import android.content.*
 import android.graphics.Color
 import android.net.Uri
@@ -33,6 +34,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         history.addAll(prefs.getStringSet("history", emptySet()) ?: emptySet())
         bookmarks.addAll(prefs.getStringSet("bookmarks", emptySet()) ?: emptySet())
         tabs.add("")
@@ -134,6 +141,23 @@ class MainActivity : Activity() {
         bottom.addView(button("▢ ${tabs.size}") { showTabs() })
         root.addView(bottom)
         setContentView(root)
+        // Keep AZKTEK's own bottom toolbar above Android's system navigation area.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(WindowInsets.Type.systemBars())
+            } else {
+                @Suppress("DEPRECATION")
+                android.graphics.Insets.of(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        root.requestApplyInsets()
     }
 
     private fun homeHtml() = """
