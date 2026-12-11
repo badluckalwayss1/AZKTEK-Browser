@@ -9,15 +9,24 @@ old = """        val bottom = LinearLayout(this).apply {
         }
         bottom.addView(button("♧") { shareCurrentPage() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_siri)
+        val siriButton = FrameLayout(this).apply {
             contentDescription = "Siri AI"
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(10), dp(9), dp(10), dp(9))
             isClickable = true
             isFocusable = true
             setOnClickListener { openSiri() }
-        }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        }
+        val siriIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_siri)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(116, 42, 255), Color.rgb(70, 38, 224))
+            ).apply { shape = GradientDrawable.OVAL }
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            isClickable = false
+        }
+        siriButton.addView(siriIcon, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER))
+        bottom.addView(siriButton, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("▢ " + tabs.size) { showTabs() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(bottom)
