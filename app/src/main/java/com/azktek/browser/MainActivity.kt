@@ -1454,15 +1454,79 @@ class MainActivity : Activity() {
         scroll.addView(rows)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val nav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
             setPadding(dp(4), dp(3), dp(4), dp(3))
-            setBackgroundColor(Color.rgb(39,39,41))
+            setBackgroundColor(Color.rgb(39, 39, 41))
         }
-        nav.addView(button("♧") { showList("Bookmarks", bookmarks) }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        nav.addView(button("◷") { showHistoryPage() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        nav.addView(button("▢") { showTabs() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        nav.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        nav.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        fun historyNavIcon(kind: Int, label: String, selected: Boolean = false, action: () -> Unit): View {
+            return object : View(this@MainActivity) {
+                private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(2).toFloat()
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                    strokeJoin = android.graphics.Paint.Join.ROUND
+                }
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    val cx = width / 2f
+                    val cy = height / 2f
+                    val unit = dp(1).toFloat()
+                    val p = paint
+                    when (kind) {
+                        0 -> {
+                            val path = android.graphics.Path().apply {
+                                moveTo(cx - 12*unit, cy - 16*unit)
+                                lineTo(cx + 12*unit, cy - 16*unit)
+                                lineTo(cx + 12*unit, cy + 16*unit)
+                                lineTo(cx, cy + 8*unit)
+                                lineTo(cx - 12*unit, cy + 16*unit)
+                                close()
+                            }
+                            canvas.drawPath(path, p)
+                        }
+                        1 -> {
+                            p.style = if (selected) android.graphics.Paint.Style.FILL else android.graphics.Paint.Style.STROKE
+                            p.color = Color.WHITE
+                            canvas.drawCircle(cx, cy, 18*unit, p)
+                            p.style = android.graphics.Paint.Style.STROKE
+                            p.color = if (selected) Color.rgb(39,39,41) else Color.WHITE
+                            p.strokeWidth = 2.2f*unit
+                            canvas.drawLine(cx, cy, cx, cy - 10*unit, p)
+                            canvas.drawLine(cx, cy, cx + 8*unit, cy + 5*unit, p)
+                            p.color = Color.WHITE
+                        }
+                        2 -> {
+                            canvas.drawRoundRect(cx - 14*unit, cy - 13*unit, cx + 9*unit, cy + 14*unit, 5*unit, 5*unit, p)
+                            canvas.drawRoundRect(cx - 7*unit, cy - 17*unit, cx + 16*unit, cy + 10*unit, 5*unit, 5*unit, p)
+                        }
+                        3 -> {
+                            canvas.drawRoundRect(cx - 15*unit, cy - 15*unit, cx + 15*unit, cy + 15*unit, 5*unit, 5*unit, p)
+                            canvas.drawLine(cx, cy - 8*unit, cx, cy + 8*unit, p)
+                            canvas.drawLine(cx - 8*unit, cy, cx + 8*unit, cy, p)
+                        }
+                        4 -> {
+                            for (offset in -8..8 step 8) canvas.drawLine(cx - 15*unit, cy + offset*unit, cx + 15*unit, cy + offset*unit, p)
+                        }
+                    }
+                }
+            }.apply {
+                contentDescription = label
+                setOnClickListener { action() }
+                isClickable = true
+            }
+        }
+        nav.addView(historyNavIcon(0, "Bookmarks") { showList("Bookmarks", bookmarks) },
+            LinearLayout.LayoutParams(0, dp(60), 1f))
+        nav.addView(historyNavIcon(1, "History", true) { showHistoryPage() },
+            LinearLayout.LayoutParams(0, dp(60), 1f))
+        nav.addView(historyNavIcon(2, "Recent tabs") { showTabs() },
+            LinearLayout.LayoutParams(0, dp(60), 1f))
+        nav.addView(historyNavIcon(3, "New tab") { newTab() },
+            LinearLayout.LayoutParams(0, dp(60), 1f))
+        nav.addView(historyNavIcon(4, "Browser menu") { showMenu() },
+            LinearLayout.LayoutParams(0, dp(60), 1f))
         page.addView(nav)
         renderHistoryRows(page, "")
         setContentView(page)
