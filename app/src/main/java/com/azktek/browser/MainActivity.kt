@@ -186,6 +186,38 @@ class MainActivity : Activity() {
                 }
             }
         }
+        web.setOnLongClickListener {
+            val hit = web.hitTestResult
+            val target = hit.extra?.trim()
+            val linkType = hit.type == WebView.HitTestResult.ANCHOR_TYPE ||
+                hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
+                hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+            val mediaType = hit.type == WebView.HitTestResult.IMAGE_TYPE
+            if (target.isNullOrBlank() || !(linkType || mediaType)) {
+                Toast.makeText(this, "Long-press a video thumbnail or link", Toast.LENGTH_SHORT).show()
+                true
+            } else {
+                val options = if (linkType) {
+                    arrayOf("Open in new tab", "Open here", "Copy link")
+                } else {
+                    arrayOf("Open media in new tab", "Open media here", "Copy media link")
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(if (linkType) "Link options" else "Media options")
+                    .setItems(options) { _, choice ->
+                        when (choice) {
+                            0 -> openUrlInNewTab(target)
+                            1 -> { home = false; address.setText(target); web.loadUrl(target) }
+                            2 -> {
+                                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Link", target))
+                                Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }.show()
+                true
+            }
+        }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         status = TextView(this).apply {
             text = "Ready"; textSize = 10f; setTextColor(Color.GRAY)
@@ -299,6 +331,15 @@ class MainActivity : Activity() {
         } else if (s.startsWith("http://") || s.startsWith("https://")) s else "https://$s"
         home = false; address.setText(url); web.loadUrl(url)
     }
+    private fun openUrlInNewTab(url: String) {
+        tabs.add(url)
+        currentTab = tabs.lastIndex
+        home = false
+        address.setText(url)
+        web.loadUrl(url)
+        Toast.makeText(this, "Opened in new tab", Toast.LENGTH_SHORT).show()
+    }
+
     private fun newTab() {
         tabs.add(""); currentTab = tabs.lastIndex
         web.animate().alpha(0.35f).setDuration(90).withEndAction {
