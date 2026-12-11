@@ -410,18 +410,8 @@ class MainActivity : Activity() {
                     window?.destroy()
                 }
             }
-            setDownloadListener { url, _, contentDisposition, mime, _ ->
-                try {
-                    val req = DownloadManager.Request(Uri.parse(url))
-                    req.setMimeType(mime)
-                    req.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
-                    req.setTitle(URLUtil.guessFileName(url, contentDisposition, mime))
-                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-                    Toast.makeText(this@MainActivity, "Download started", Toast.LENGTH_SHORT).show()
-                } catch (_: Exception) {
-                    Toast.makeText(this@MainActivity, "Download unavailable", Toast.LENGTH_SHORT).show()
-                }
+            setDownloadListener { url, userAgent, contentDisposition, mime, _ ->
+                startInAppDownload(url, userAgent, contentDisposition, mime)
             }
         }
         web.setOnLongClickListener {
@@ -1156,19 +1146,80 @@ class MainActivity : Activity() {
     }
 
     private fun downloadFromContext(target: String) {
-        try {
-            val request = DownloadManager.Request(Uri.parse(target))
-            request.setTitle(URLUtil.guessFileName(target, null, null))
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            val cookie = CookieManager.getInstance().getCookie(target)
-            if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
-            request.setAllowedOverMetered(true)
-            request.setAllowedOverRoaming(true)
-            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show()
-        } catch (_: Exception) {
-            Toast.makeText(this, "Unable to download this item", Toast.LENGTH_SHORT).show()
+        startInAppDownload(target, web.settings.userAgentString, null, null)
+    }
+
+    private fun startInAppDownload(
+        target: String,
+        userAgent: String?,
+        contentDisposition: String?,
+        mimeType: String?
+    ) {
+        val uri = try { Uri.parse(target) } catch (_: Exception) { null }
+        if (uri == null || (uri.scheme != "http" && uri.scheme != "https")) {
+            Toast.makeText(this, "This download link is not supported", Toast.LENGTH_LONG).show()
+            return
         }
+        val cookie = CookieManager.getInstance().getCookie(target)
+        val referer = if (::web.isInitialized) web.url else null
+        val suggestedName = URLUtil.guessFileName(target, contentDisposition, mimeType)
+        Toast.makeText(this, "AZKTEK: download starting…", Toast.LENGTH_SHORT).show()
+        Thread {
+            var connection: java.net.HttpURLConnection? = null
+            var partFile: java.io.File? = null
+            try {
+                val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Cannot create download folder")
+                val safeName = suggestedName.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
+                var outputFile = java.io.File(directory, safeName)
+                var index = 1
+                while (outputFile.exists()) {
+                    val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
+                    outputFile = java.io.File(directory, safeName.substring(0, dot) + " (" + index++ + ")" + safeName.substring(dot))
+                }
+                partFile = java.io.File(directory, outputFile.name + ".part")
+                connection = (java.net.URL(target).openConnection() as java.net.HttpURLConnection).apply {
+                    instanceFollowRedirects = true
+                    connectTimeout = 30000
+                    readTimeout = 120000
+                    useCaches = false
+                    setRequestProperty("Accept-Encoding", "identity")
+                    if (!userAgent.isNullOrBlank()) setRequestProperty("User-Agent", userAgent)
+                    if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
+                    if (!referer.isNullOrBlank()) setRequestProperty("Referer", referer)
+                }
+                connection.connect()
+                val code = connection.responseCode
+                if (code !in 200..299) throw java.io.IOException("Server returned HTTP $code")
+                val expected = connection.contentLengthLong
+                connection.inputStream.buffered().use { input ->
+                    partFile.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                        output.flush()
+                    }
+                }
+                if (expected > 0 && partFile.length() != expected) {
+                    throw java.io.IOException("Incomplete transfer (${partFile.length()} of $expected bytes)")
+                }
+                if (!partFile.renameTo(outputFile)) throw java.io.IOException("Could not save the downloaded file")
+                runOnUiThread {
+                    Toast.makeText(this, "Saved in AZKTEK Downloads: ${outputFile.name}", Toast.LENGTH_LONG).show()
+                }
+            } catch (error: Exception) {
+                partFile?.delete()
+                runOnUiThread {
+                    Toast.makeText(this, "AZKTEK download failed: ${error.localizedMessage ?: "network error"}", Toast.LENGTH_LONG).show()
+                }
+                android.util.Log.e("AZKTEK_DOWNLOAD", "Download failed for $target", error)
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun shareContextTarget(target: String, title: String) {
