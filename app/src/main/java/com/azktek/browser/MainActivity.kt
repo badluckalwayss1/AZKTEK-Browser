@@ -527,6 +527,7 @@ class MainActivity : Activity() {
                     super.onDraw(canvas)
                     canvas.save()
                     canvas.translate(width / 2f, height / 2f)
+                    canvas.scale(dp(1).toFloat(), dp(1).toFloat())
                     when (kind) {
                         // Share: three connected round nodes.
                         0 -> {
@@ -555,7 +556,7 @@ class MainActivity : Activity() {
                                     android.graphics.Shader.TileMode.CLAMP
                                 )
                             }
-                            canvas.drawCircle(0f, 0f, dp(22).toFloat(), buttonPaint)
+                            canvas.drawCircle(0f, 0f, 22f, buttonPaint)
                             val droplet = android.graphics.Path().apply {
                                 moveTo(0f, -13f)
                                 cubicTo(-4f, -7f, -10f, 1f, -10f, 6f)
@@ -585,7 +586,6 @@ class MainActivity : Activity() {
                     canvas.restore()
                 }
             }
-        val itemParams = LinearLayout.LayoutParams(0, dp(54), 1f)
         bottom.addView(navIcon(0, "Share current page") { shareCurrentPage() },
             LinearLayout.LayoutParams(0, dp(54), 1f))
         bottom.addView(navIcon(1, "Open new tab") { newTab() },
