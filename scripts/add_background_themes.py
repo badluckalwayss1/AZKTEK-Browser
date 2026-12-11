@@ -205,8 +205,8 @@ if "private fun homeThemeCss()" not in src:
     if style_end < 0:
         raise SystemExit('homeHtml style end not found')
     full_viewport_css = (
-        '\n      html,body{width:100%;min-height:100%;height:100%;margin:0}\n'
-        '      html{background:transparent} body{min-height:100vh;background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100vh}\n'
+        '\n      html,body{width:100%;min-height:100%;height:100%;margin:0;background:transparent!important}\n'
+        '      html{background:transparent!important} body{min-height:100vh;background:transparent!important;background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100vh}\n'
         '      ' + '$' + '{homeThemeCss()}\n'
     )
     src = src[:style_end] + full_viewport_css + src[style_end:]
