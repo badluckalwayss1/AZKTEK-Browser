@@ -265,16 +265,7 @@ new_menu = r'''    private fun showMenu() {
         } else navigate("https://chatgpt.com/?q=" + Uri.encode("Please summarize this webpage: " + current))
     }
 
-    private fun showBackgroundGallery() {
-        val names = arrayOf("AZKTEK Dark", "Purple Glow", "Midnight")
-        val values = arrayOf("#111113", "#171020", "#08090D")
-        AlertDialog.Builder(this).setTitle("Background gallery")
-            .setItems(names) { _, which ->
-                prefs.edit().putString("home_background", values[which]).apply()
-                Toast.makeText(this, names[which] + " selected", Toast.LENGTH_SHORT).show()
-                if (home) showHome()
-            }.show()
-    }
+    // Background gallery is implemented in MainActivity.kt; do not inject a second method.
 
     private fun togglePowerSaving() {
         val enabled = !prefs.getBoolean("power_saving", false)
