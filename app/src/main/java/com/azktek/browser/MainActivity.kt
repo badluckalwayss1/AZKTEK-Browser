@@ -143,13 +143,18 @@ class MainActivity : Activity() {
       .brand{text-align:center;color:#dab75e;font-size:30px;font-weight:bold;margin:28px 0 8px}
       .sub{text-align:center;color:#aaa;margin-bottom:30px}
       .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-      a{background:#1b1b1d;border:1px solid #66542b;border-radius:16px;padding:22px 4px;text-align:center;color:#e3c46d;text-decoration:none;font-size:15px}
+      a{background:#1b1b1d;border:1px solid #66542b;border-radius:16px;min-height:116px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+      .logo{width:54px;height:54px;display:block}
       .ai{margin-top:26px;padding:22px;border-radius:18px;background:#1b1b1d;border:1px solid #b18b38;color:#e3c46d}
       h3{margin:0 0 8px} .hint{color:#aaa;font-size:13px}
       </style><div class="brand">♛ AZKTEK</div><div class="sub">Browse beyond limits</div>
       <div class="grid">
-      <a href="https://www.google.com">🔎<br>Google</a><a href="https://www.youtube.com">▶<br>YouTube</a><a href="https://www.facebook.com">f<br>Facebook</a>
-      <a href="https://www.binance.com">₿<br>Binance</a><a href="https://www.wikipedia.org">W<br>Wikipedia</a><a href="https://www.chatgpt.com">✦<br>ChatGPT</a>
+      <a href="https://www.google.com" aria-label="Google"><svg class="logo" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.2 11.4-8.2z"/></svg></a>
+      <a href="https://www.youtube.com" aria-label="YouTube"><svg class="logo" viewBox="0 0 48 48"><rect x="3" y="9" width="42" height="30" rx="9" fill="#FF0033"/><path d="M20 17v14l12-7z" fill="#fff"/></svg></a>
+      <a href="https://www.facebook.com" aria-label="Facebook"><svg class="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#1877F2"/><path fill="#fff" d="M27 42V26h5.4l.8-6.2H27v-4c0-1.8.5-3 3.1-3H33V7.3c-1.2-.2-2.8-.3-4.8-.3-4.8 0-8.1 2.9-8.1 8.3v4.5h-5.4V26h5.4v16z"/></svg></a>
+      <a href="https://www.binance.com" aria-label="Binance"><svg class="logo" viewBox="0 0 48 48" fill="#F3BA2F"><path d="M24 3 32 11 24 19 16 11zM11 16l5.5 5.5L11 27l-5.5-5.5zM37 16l5.5 5.5L37 27l-5.5-5.5zM24 29l8 8-8 8-8-8zM24 16l8 8-8 8-8-8z"/></svg></a>
+      <a href="https://www.wikipedia.org" aria-label="Wikipedia"><svg class="logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#f4f4f4"/><path d="m8 15 5 2 5 14 5-14 4 0 5 14 5-14 4-2" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15h8" stroke="#222" stroke-width="2"/></svg></a>
+      <a href="https://www.chatgpt.com" aria-label="ChatGPT"><svg class="logo" viewBox="0 0 48 48" fill="none" stroke="#E8E8E8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7a9 9 0 0 1 8.5 6 9 9 0 0 1 7.8 12.5 9 9 0 0 1-4.5 11.7A9 9 0 0 1 24 43a9 9 0 0 1-8.5-6 9 9 0 0 1-7.8-12.5A9 9 0 0 1 12.2 12 9 9 0 0 1 24 7Z"/><path d="m24 7 0 10 8.5 5M40.3 13 31.5 18l.5 10M40.3 34l-8.8-5-8.5 5M24 43V33l-8.5-5M7.7 35l8.8-5-.5-10M7.7 14l8.8 5 8.5-5"/></svg></a>
       </div><div class="ai"><h3>✦ AI Assistant</h3><div class="hint">Search the web or ask a question using the address bar.</div></div>
       </html>
     """.trimIndent()
