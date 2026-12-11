@@ -93,6 +93,13 @@ class MainActivity : Activity() {
             setBackgroundColor(bg)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // Force dark rendering for web pages (YouTube, Google Search and other sites).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                settings.forceDark = WebSettings.FORCE_DARK_ON
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                settings.isAlgorithmicDarkeningAllowed = true
+            }
             settings.loadsImagesAutomatically = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.javaScriptCanOpenWindowsAutomatically = true
@@ -104,6 +111,8 @@ class MainActivity : Activity() {
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     status.text = "Ready"
+                    // Apply AZKTEK's matte-black and soft-gold theme to supported web pages.
+                    view?.evaluateJavascript("""(function(){var css=":root{color-scheme:dark!important;--yt-spec-base-background:#0b0b0c!important;--yt-spec-raised-background:#151517!important;--yt-spec-menu-background:#171719!important;--yt-spec-general-background-a:#0b0b0c!important;--yt-spec-general-background-b:#101012!important;--yt-spec-text-primary:#f2f0eb!important;--yt-spec-text-secondary:#b7b2a8!important;--yt-spec-10-percent-layer:rgba(218,183,94,.12)!important}html,body{background:#0b0b0c!important;color:#f2f0eb!important}ytd-app,#content,#page-manager,ytd-browse,ytd-search,ytd-watch-flexy,ytd-masthead,#masthead-container,#chips-wrapper,ytd-mini-guide-renderer,ytd-guide-renderer,ytd-rich-grid-renderer,ytd-rich-item-renderer,ytd-video-renderer,ytd-compact-video-renderer,ytd-menu-popup-renderer,ytd-popup-container,tp-yt-paper-dialog,#container.ytd-searchbox,#rcnt,#searchform,#appbar,#top_nav,.MjjYud,.g,.A8SBwf,.RNNXgb,.aajZCb{background-color:#0b0b0c!important;color:#f2f0eb!important}input,textarea,[role=searchbox],[role=combobox]{background-color:#171719!important;color:#f2f0eb!important;border-color:rgba(218,183,94,.45)!important}a{color:#e3c477!important}button,[role=button]{color:#e7d6a6!important}ytd-thumbnail,#thumbnail,.tile{background-color:#151517!important}::selection{background:rgba(218,183,94,.35)!important}";var style=document.getElementById('azktek-matte-dark');if(!style){style=document.createElement('style');style.id='azktek-matte-dark';document.documentElement.appendChild(style);}style.textContent=css;document.documentElement.style.setProperty('color-scheme','dark','important');})();""", null)
                     if (url != null && !url.startsWith("about:") && !home) {
                         address.setText(url)
                         history.remove(url); history.add(0, url)
@@ -215,9 +224,15 @@ class MainActivity : Activity() {
         }
         searchRow.addView(button("＋") { newTab() })
         address = EditText(this).apply {
-            hint = "Search or site"; setHintTextColor(Color.GRAY); setTextColor(Color.BLACK)
+            hint = "Search or site"; setHintTextColor(Color.LTGRAY); setTextColor(Color.WHITE)
             textSize = 15f; setSingleLine(true); imeOptions = EditorInfo.IME_ACTION_GO
-            gravity = Gravity.CENTER; background = rounded(Color.WHITE, 32)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(24, 24, 26))
+                cornerRadius = dp(32).toFloat()
+                setStroke(dp(1), Color.argb(110, 218, 183, 94))
+            }
+            elevation = dp(5).toFloat()
             setPadding(dp(18), 0, dp(18), 0)
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
