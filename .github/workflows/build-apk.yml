@@ -1,4 +1,4 @@
-name: Build AZKTEK APK
+name: Build AZKTEK APK # Rebuild for rounded matte MIUI-style permission dialog
 on:
   workflow_dispatch:
   push:
