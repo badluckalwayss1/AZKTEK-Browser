@@ -43,7 +43,7 @@ gallery = r'''    private fun showBackgroundGallery() {
                 isClickable = true; isFocusable = true
                 setOnClickListener {
                     prefs.edit().putString("home_theme", theme.id).apply()
-                    root.setBackgroundColor(homeThemeBaseColor())
+                    root.background = homeThemeBackground()
                     showHome()
                     Toast.makeText(this@MainActivity, theme.name + " applied", Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
@@ -180,49 +180,43 @@ if "private fun homeThemeCss()" not in src:
         else -> Color.rgb(12, 12, 13)
     }
 
-'''
-    src = src.replace(marker, helpers + marker, 1)
-    style_marker = '      .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}\n      </style>'
-    if style_marker not in src:
-        raise SystemExit("homeHtml CSS insertion marker not found")
-    theme_injection = (
-        "\n      html,body{width:100%;height:100%;min-height:100%;margin:0;background-color:transparent}\n"
-        "      body{min-height:100vh;background-attachment:fixed;background-repeat:no-repeat;background-size:cover}\n"
-        "      .grid,.welcome,.glow{position:relative;z-index:1}\n"
-        "      " + "$" + "{homeThemeCss()}\n"
-    )
-    src = src.replace(style_marker, style_marker.replace("\n      </style>", theme_injection + "      </style>"), 1)
-    css_method = r'''
-    private fun homeThemeCss(): String = when (prefs.getString("home_theme", "azktek_dark")) {
-        "transparent" -> """body{background:rgba(12,14,22,.18);color:#fff} .tile{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(18px);box-shadow:0 8px 24px #0003} .welcome{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(22px);color:#fff} .welcome strong{color:#fff} .welcome span{color:#e5e5ed} .item{color:#f5f5f8} .glow{background:radial-gradient(ellipse,#9b5cff88,transparent 70%)}"""
-        "miui_blue" -> """body{background:radial-gradient(ellipse at 15% 0%,#397ce8 0%,transparent 48%),linear-gradient(145deg,#101e43,#172d68 55%,#201b50);color:#fff} .tile{background:linear-gradient(145deg,#4b8df0,#6556c8);box-shadow:0 8px 22px #050c2d88} .welcome{background:linear-gradient(135deg,#254d91cc,#3e367dcc);border:1px solid #8ab8ff88;color:#fff} .welcome strong{color:#dceaff} .welcome span{color:#e4edff} .glow{background:radial-gradient(ellipse,#5ca7ff99,transparent 70%)}"""
-        "miui_orange" -> """body{background:radial-gradient(ellipse at 90% 5%,#ffbd62 0%,transparent 42%),linear-gradient(145deg,#6b2717,#d65a28 52%,#40203b);color:#fff} .tile{background:linear-gradient(145deg,#ff9b4b,#e75a37);box-shadow:0 8px 22px #471b1688} .welcome{background:linear-gradient(135deg,#6d321dcc,#9e4c32cc);border:1px solid #ffc08b88;color:#fff} .welcome strong{color:#ffe2b8} .welcome span{color:#fff0dc} .glow{background:radial-gradient(ellipse,#ff8d4e99,transparent 70%)}"""
-        "miui_purple" -> """body{background:radial-gradient(ellipse at 10% 0%,#7451e9 0%,transparent 45%),linear-gradient(145deg,#101a50,#3b1c70 65%,#101d3c);color:#fff} .tile{background:linear-gradient(145deg,#7959f5,#246cdb);box-shadow:0 8px 24px #2b176d99} .welcome{background:linear-gradient(135deg,#34206dcc,#263e83cc);border:1px solid #9e8bff88;color:#fff} .welcome strong{color:#e5dcff} .welcome span{color:#eeeaff} .glow{background:radial-gradient(ellipse,#9a5cffaa,transparent 70%)}"""
-        "white" -> """body{background:linear-gradient(150deg,#fff,#edf1f7);color:#20232b} .item{color:#303744} .tile{background:linear-gradient(145deg,#fff,#e9edf4);box-shadow:0 5px 18px #18233a20;border:1px solid #d9dfe9} .welcome{background:rgba(255,255,255,.88);border:1px solid #dce2eb;color:#394150} .welcome strong{color:#9a6a14} .welcome span{color:#687080} .glow{background:radial-gradient(ellipse,#a78bfa55,transparent 70%)}"""
-        "cream" -> """body{background:linear-gradient(145deg,#fff8e9,#eee0c4);color:#40372b} .item{color:#554a3b} .tile{background:linear-gradient(145deg,#fffaf0,#e8d9bb);box-shadow:0 5px 18px #5e452522;border:1px solid #dfcfad} .welcome{background:rgba(255,252,242,.86);border:1px solid #e2d2b5;color:#554a3b} .welcome strong{color:#9b6b25} .welcome span{color:#75664f} .glow{background:radial-gradient(ellipse,#e7b86b66,transparent 70%)}"""
-        "full_glow" -> """body{background:radial-gradient(ellipse at 50% 0%,#7b20c8 0%,transparent 48%),radial-gradient(ellipse at 0% 80%,#2535a8 0%,transparent 42%),linear-gradient(145deg,#080611,#170b28 60%,#080611);color:#fff} .tile{background:linear-gradient(145deg,#31115b,#171b49);border:1px solid #b66aff99;box-shadow:0 0 10px #a52cff99,0 0 26px #7722d688,0 8px 20px #0008} .welcome{background:rgba(35,14,59,.72);border:1px solid #bd69ff99;box-shadow:0 0 18px #a52cff77,inset 0 0 18px #7421a944;color:#fff} .welcome strong{color:#e5c4ff;text-shadow:0 0 12px #c35aff} .welcome span{color:#e6d9f7} .glow{height:110px;background:radial-gradient(ellipse,#b22cffbb,transparent 68%);filter:blur(20px)}"""
-        "midnight" -> """body{background:linear-gradient(150deg,#030407,#171a22 60%,#08090d);color:#f5f5f5} .tile{background:linear-gradient(145deg,#252a35,#101217);border:1px solid #414957;box-shadow:0 6px 18px #0009} .welcome{background:linear-gradient(145deg,#222630,#111319);border:1px solid #424956;color:#ddd} .glow{background:radial-gradient(ellipse,#45507866,transparent 70%)}"""
-        "nature" -> """body{background:radial-gradient(ellipse at 80% 0%,#397e50 0%,transparent 45%),linear-gradient(145deg,#071e18,#123e2c 65%,#081b16);color:#f4fff6} .tile{background:linear-gradient(145deg,#286a45,#153b2b);border:1px solid #75bd8b66;box-shadow:0 7px 20px #03180f99} .welcome{background:rgba(16,62,41,.78);border:1px solid #70b88788;color:#eaffef} .welcome strong{color:#b9f1c8} .welcome span{color:#d6f2dc} .glow{background:radial-gradient(ellipse,#37a96877,transparent 70%)}"""
-        "city" -> """body{background:radial-gradient(ellipse at 80% 5%,#792b91 0%,transparent 38%),linear-gradient(145deg,#050e2c,#10234d 60%,#190d2b);color:#fff} .tile{background:linear-gradient(145deg,#172e65,#4d2468);border:1px solid #638dff66;box-shadow:0 0 16px #6337a755} .welcome{background:linear-gradient(135deg,#101e49dd,#3b1c4ddd);border:1px solid #8b76ff88;color:#fff} .welcome strong{color:#d9d5ff} .welcome span{color:#e4e4ff} .glow{background:radial-gradient(ellipse,#e03ea677,transparent 70%)}"""
-        "gold" -> """body{background:radial-gradient(ellipse at 80% 0%,#7a541c 0%,transparent 40%),linear-gradient(145deg,#080807,#1b170e 65%,#090806);color:#fff8e8} .tile{background:linear-gradient(145deg,#332713,#15120b);border:1px solid #c69b4c88;box-shadow:0 0 14px #d49c3d33} .welcome{background:linear-gradient(135deg,#29200fdd,#17130ddd);border:1px solid #b9904d88;color:#f8ecd3} .welcome strong{color:#f0cc7d} .welcome span{color:#e4d5b7} .glow{background:radial-gradient(ellipse,#d19a3d88,transparent 70%)}"""
-        "neon" -> """body{background:radial-gradient(ellipse at 5% 0%,#0057a8 0%,transparent 42%),radial-gradient(ellipse at 90% 70%,#a00084 0%,transparent 40%),#050914;color:#fff} .tile{background:linear-gradient(145deg,#062d55,#37113f);border:1px solid #22c7ff88;box-shadow:0 0 12px #00aaff77,0 0 24px #ed22d455} .welcome{background:rgba(9,17,42,.82);border:1px solid #9c47ff99;box-shadow:0 0 18px #592bba77;color:#fff} .welcome strong{color:#8deaff;text-shadow:0 0 10px #00aaff} .welcome span{color:#e6e4ff} .glow{background:radial-gradient(ellipse,#ec27ff99,transparent 70%)}"""
-        "sky" -> """body{background:linear-gradient(135deg,#9be7ff,#c8b8ff 52%,#ffc5dc);color:#243047} .item{color:#33415b} .tile{background:rgba(255,255,255,.56);border:1px solid #ffffffaa;box-shadow:0 8px 20px #5b78a333} .welcome{background:rgba(255,255,255,.58);border:1px solid #ffffffaa;color:#33415b} .welcome strong{color:#6746a6} .welcome span{color:#47536b} .glow{background:radial-gradient(ellipse,#fff9,transparent 70%)}"""
-        "bangladesh" -> """body{background:linear-gradient(145deg,#003b2c,#006a4e 65%,#003b2c);color:#fff} .item{color:#fff} .tile{background:linear-gradient(145deg,#087c5b,#034a38);border:1px solid #8ad5b588;box-shadow:0 7px 20px #001e17aa} .welcome{background:rgba(0,57,42,.82);border:1px solid #7ac8a288;color:#fff} .welcome strong{color:#fff} .welcome span{color:#e0f7eb} .glow{background:radial-gradient(ellipse,#e51b3e88,transparent 70%)}"""
-        else -> """body{background:#111113;color:#f5f5f5} .tile{background:#252529} .welcome{background:linear-gradient(135deg,#262629,#19191c);border:1px solid #39393d;color:#d6d6da} .glow{background:radial-gradient(ellipse at center,#5b245f66,transparent 70%)}"""
+    private fun homeThemeBackground(): GradientDrawable {
+        val colors = when (prefs.getString("home_theme", "azktek_dark")) {
+            "white" -> intArrayOf(Color.WHITE, Color.rgb(235, 240, 248))
+            "cream" -> intArrayOf(Color.rgb(255, 248, 233), Color.rgb(238, 224, 196))
+            "miui_blue" -> intArrayOf(Color.rgb(16, 30, 67), Color.rgb(32, 27, 80))
+            "miui_orange" -> intArrayOf(Color.rgb(107, 39, 23), Color.rgb(64, 32, 59))
+            "miui_purple" -> intArrayOf(Color.rgb(16, 26, 80), Color.rgb(16, 29, 60))
+            "full_glow" -> intArrayOf(Color.rgb(8, 6, 17), Color.rgb(23, 11, 40), Color.rgb(8, 6, 17))
+            "nature" -> intArrayOf(Color.rgb(7, 30, 24), Color.rgb(18, 62, 44), Color.rgb(8, 27, 22))
+            "city" -> intArrayOf(Color.rgb(5, 14, 44), Color.rgb(16, 35, 77), Color.rgb(25, 13, 43))
+            "gold" -> intArrayOf(Color.rgb(8, 8, 7), Color.rgb(27, 23, 14), Color.rgb(9, 8, 6))
+            "neon" -> intArrayOf(Color.rgb(5, 9, 20), Color.rgb(8, 30, 64), Color.rgb(48, 10, 55))
+            "sky" -> intArrayOf(Color.rgb(155, 231, 255), Color.rgb(200, 184, 255), Color.rgb(255, 197, 220))
+            "bangladesh" -> intArrayOf(Color.rgb(0, 59, 44), Color.rgb(0, 106, 78), Color.rgb(0, 59, 44))
+            else -> intArrayOf(Color.rgb(12, 12, 13), Color.rgb(25, 18, 32))
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
     }
+
 '''
     src = src.replace(marker, helpers + marker, 1)
-    style_marker = '      .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}\n      </style>'
-    if style_marker not in src:
-        raise SystemExit("homeHtml CSS insertion marker not found")
-    src = src.replace(style_marker, style_marker.replace("\n      </style>", "\n      " + "$" + "{homeThemeCss()}\n      </style>"), 1)
+    style_end = src.find('</style>', src.find(marker))
+    if style_end < 0:
+        raise SystemExit('homeHtml style end not found')
+    full_viewport_css = (
+        '\n      html,body{width:100%;min-height:100%;height:100%;margin:0}\n'
+        '      html{background:transparent} body{min-height:100vh;background-attachment:fixed;background-repeat:no-repeat;background-size:100% 100vh}\n'
+        '      ' + '$' + '{homeThemeCss()}\n'
+    )
+    src = src[:style_end] + full_viewport_css + src[style_end:]
     src = src.replace(helpers + marker, helpers + css_method + marker, 1)
 
 marker = '    private fun showHome() {\n        home = true'
 if marker not in src:
     raise SystemExit("showHome marker not found")
-src = src.replace(marker, '    private fun showHome() {\n        root.setBackgroundColor(homeThemeBaseColor())\n        web.setBackgroundColor(Color.TRANSPARENT)\n        home = true', 1)
+src = src.replace(marker, '    private fun showHome() {\n        root.background = homeThemeBackground()\n        web.setBackgroundColor(Color.TRANSPARENT)\n        home = true', 1)
 src = src.replace('        home = false; address.setText(url); web.loadUrl(url)',
-                  '        home = false; web.setBackgroundColor(bg); address.setText(url); web.loadUrl(url)', 1)
+                  '        home = false; web.setBackgroundColor(bg); root.setBackgroundColor(bg); address.setText(url); web.loadUrl(url)', 1)
 path.write_text(src, encoding="utf-8")
 print("Added 14 selectable home themes with persistent selection and styled home page")
