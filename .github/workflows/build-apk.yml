@@ -17,6 +17,8 @@ jobs:
           gradle-version: '8.9'
       - name: Add live transparent home weather widget
         run: python3 scripts/add_home_weather.py
+      - name: Update full-width Yandex-style search bar
+        run: python3 scripts/update_yandex_searchbar.py
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
