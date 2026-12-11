@@ -185,7 +185,13 @@ if "private fun homeThemeCss()" not in src:
     style_marker = '      .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}\n      </style>'
     if style_marker not in src:
         raise SystemExit("homeHtml CSS insertion marker not found")
-    src = src.replace(style_marker, style_marker.replace("\n      </style>", "\n      " + "$" + "{homeThemeCss()}\n      </style>"), 1)
+    theme_injection = (
+        "\n      html,body{width:100%;height:100%;min-height:100%;margin:0;background-color:transparent}\n"
+        "      body{min-height:100vh;background-attachment:fixed;background-repeat:no-repeat;background-size:cover}\n"
+        "      .grid,.welcome,.glow{position:relative;z-index:1}\n"
+        "      " + "$" + "{homeThemeCss()}\n"
+    )
+    src = src.replace(style_marker, style_marker.replace("\n      </style>", theme_injection + "      </style>"), 1)
     css_method = r'''
     private fun homeThemeCss(): String = when (prefs.getString("home_theme", "azktek_dark")) {
         "transparent" -> """body{background:rgba(12,14,22,.18);color:#fff} .tile{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(18px);box-shadow:0 8px 24px #0003} .welcome{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(22px);color:#fff} .welcome strong{color:#fff} .welcome span{color:#e5e5ed} .item{color:#f5f5f8} .glow{background:radial-gradient(ellipse,#9b5cff88,transparent 70%)}"""
