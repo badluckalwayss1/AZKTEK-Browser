@@ -324,7 +324,7 @@ class MainActivity : Activity() {
       <html><meta name="viewport" content="width=device-width,initial-scale=1">
       <style>
       *{box-sizing:border-box}
-      body{margin:0;background:#111113;color:#f5f5f5;font-family:Arial,sans-serif;padding:18px 16px 30px}
+      html,body{width:100%;min-height:100%;background:transparent!important} body{margin:0;background:transparent!important;color:#f5f5f5;font-family:Arial,sans-serif;padding:18px 16px 30px}
       .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 10px;margin:20px 0 28px}
       .item{text-align:center;color:#c9c9ce;text-decoration:none;font-size:12px;min-width:0}
       .tile{height:68px;width:68px;max-width:100%;margin:0 auto 8px;border-radius:22px;background:#252529;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #0008}
@@ -375,6 +375,11 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
+        root.background = wallpaperDrawable(prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon")
+        web.setBackgroundColor(Color.TRANSPARENT)
+        val barColor = wallpaperBarColor(prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon")
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
         home = true
         address.setText("")
         web.loadDataWithBaseURL("https://www.google.com/", homeHtml(), "text/html", "UTF-8", null)
@@ -401,6 +406,8 @@ class MainActivity : Activity() {
         tabPreviews.add(null)
         currentTab = tabs.lastIndex
         home = false
+        root.setBackgroundColor(bg)
+        web.setBackgroundColor(bg)
         address.setText(url)
         web.loadUrl(url)
         Toast.makeText(this, "Opened in new tab", Toast.LENGTH_SHORT).show()
@@ -883,12 +890,231 @@ class MainActivity : Activity() {
         startActivity(Intent.createChooser(send, title))
     }
 
+
+    private fun wallpaperDrawable(id: String): GradientDrawable {
+        val colors = when (id) {
+            "yandex_canyon" -> intArrayOf(Color.rgb(61, 26, 42), Color.rgb(157, 66, 45), Color.rgb(26, 83, 99), Color.rgb(49, 24, 48))
+            "miui_blush" -> intArrayOf(Color.rgb(255, 196, 207), Color.rgb(242, 133, 159), Color.rgb(112, 74, 132))
+            "soft_cream" -> intArrayOf(Color.rgb(255, 248, 230), Color.rgb(239, 220, 184), Color.rgb(215, 190, 157))
+            "pure_white" -> intArrayOf(Color.WHITE, Color.rgb(238, 243, 250), Color.rgb(220, 229, 240))
+            "ocean" -> intArrayOf(Color.rgb(5, 65, 103), Color.rgb(18, 137, 166), Color.rgb(105, 204, 211))
+            "aurora" -> intArrayOf(Color.rgb(9, 35, 67), Color.rgb(31, 116, 121), Color.rgb(116, 66, 151))
+            "full_glow" -> intArrayOf(Color.rgb(8, 6, 20), Color.rgb(83, 25, 133), Color.rgb(25, 24, 94), Color.rgb(8, 6, 20))
+            "midnight" -> intArrayOf(Color.rgb(3, 5, 12), Color.rgb(27, 32, 48), Color.rgb(8, 10, 18))
+            else -> intArrayOf(Color.rgb(12, 12, 13), Color.rgb(25, 18, 32))
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            gradientType = GradientDrawable.LINEAR_GRADIENT
+        }
+    }
+
+    private fun wallpaperBarColor(id: String): Int = when (id) {
+        "yandex_canyon" -> Color.rgb(55, 25, 39)
+        "miui_blush" -> Color.rgb(112, 48, 73)
+        "soft_cream" -> Color.rgb(249, 241, 225)
+        "pure_white" -> Color.rgb(238, 243, 250)
+        "ocean" -> Color.rgb(5, 65, 103)
+        "aurora" -> Color.rgb(9, 35, 67)
+        "full_glow" -> Color.rgb(12, 7, 28)
+        "midnight" -> Color.rgb(3, 5, 12)
+        else -> bg
+    }
+
+    private fun showBackgroundGallery() {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(29, 29, 31))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setBackgroundColor(Color.rgb(12, 12, 13))
+        }
+        header.addView(button("‹") { setContentView(root); showHome() })
+        header.addView(TextView(this).apply {
+            text = "Background Gallery"
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        header.addView(TextView(this).apply {
+            text = "Upload from phone"
+            textSize = 14f
+            setTextColor(Color.rgb(80, 145, 255))
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(4), dp(10))
+            setOnClickListener {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                }
+                try { startActivityForResult(intent, 402) }
+                catch (_: Exception) { Toast.makeText(this@MainActivity, "Image picker unavailable", Toast.LENGTH_SHORT).show() }
+            }
+        })
+        page.addView(header)
+
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(18), dp(10), dp(24))
+        }
+        val daily = TextView(this).apply {
+            text = "⤨   Change background every day"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(39, 39, 42), 14)
+            setPadding(dp(12), dp(18), dp(12), dp(18))
+            setOnClickListener {
+                val ids = listOf("yandex_canyon", "miui_blush", "soft_cream", "pure_white", "ocean", "aurora", "full_glow", "midnight")
+                val current = prefs.getString("home_wallpaper", "yandex_canyon")
+                val next = ids[(ids.indexOf(current).coerceAtLeast(0) + 1) % ids.size]
+                applyWallpaper(next, "Daily wallpaper")
+            }
+        }
+        content.addView(daily)
+        content.addView(TextView(this).apply {
+            text = "Albums"
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.LTGRAY)
+            setPadding(dp(18), dp(24), 0, dp(12))
+        })
+        val albums = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun album(title: String, subtitle: String, id: String) {
+            val card = FrameLayout(this).apply {
+                background = wallpaperDrawable(id)
+                clipToOutline = true
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                setOnClickListener { showWallpaperPreview(id, title) }
+            }
+            val labels = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.BOTTOM
+            }
+            labels.addView(TextView(this@MainActivity).apply {
+                text = title
+                textSize = 19f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+            })
+            labels.addView(TextView(this@MainActivity).apply {
+                text = subtitle
+                textSize = 11f
+                setTextColor(Color.WHITE)
+            })
+            card.addView(labels, FrameLayout.LayoutParams(-1, -1, Gravity.BOTTOM))
+            val lp = LinearLayout.LayoutParams(0, dp(155), 1f)
+            lp.marginEnd = dp(7)
+            albums.addView(card, lp)
+        }
+        album("Light", "4 wallpapers", "miui_blush")
+        album("Dark", "4 wallpapers", "full_glow")
+        content.addView(albums)
+        content.addView(TextView(this).apply {
+            text = "All backgrounds"
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.LTGRAY)
+            setPadding(dp(18), dp(18), 0, dp(12))
+        })
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 2
+            useDefaultMargins = false
+        }
+        val items = listOf(
+            "yandex_canyon" to "Yandex Canyon",
+            "miui_blush" to "MIUI Blush",
+            "soft_cream" to "Soft Cream",
+            "pure_white" to "Pure White",
+            "ocean" to "Ocean Blue",
+            "aurora" to "Aurora",
+            "full_glow" to "Full Glow",
+            "midnight" to "Midnight"
+        )
+        items.forEach { (id, title) ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(5), dp(5), dp(5), dp(8))
+                setOnClickListener { showWallpaperPreview(id, title) }
+            }
+            val preview = View(this).apply {
+                background = wallpaperDrawable(id)
+                clipToOutline = true
+            }
+            card.addView(preview, LinearLayout.LayoutParams(-1, dp(138)))
+            card.addView(TextView(this).apply {
+                text = title
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                setPadding(dp(5), dp(8), dp(4), dp(2))
+            })
+            val params = android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = -2
+                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            }
+            grid.addView(card, params)
+        }
+        content.addView(grid)
+        scroll.addView(content)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(page)
+        applySystemBarInsets(page)
+        window.statusBarColor = Color.rgb(12, 12, 13)
+        window.navigationBarColor = Color.rgb(12, 12, 13)
+    }
+
+    private fun showWallpaperPreview(id: String, title: String) {
+        val page = FrameLayout(this).apply { background = wallpaperDrawable(id) }
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setBackgroundColor(Color.argb(45, 0, 0, 0))
+        }
+        heading.addView(button("‹") { showBackgroundGallery() })
+        heading.addView(TextView(this).apply {
+            text = "Change background"
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        })
+        page.addView(heading, FrameLayout.LayoutParams(-1, dp(58), Gravity.TOP))
+        val apply = TextView(this).apply {
+            text = "APPLY"
+            textSize = 19f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(38, 34, 22))
+            setBackgroundColor(Color.rgb(255, 220, 91))
+            setOnClickListener { applyWallpaper(id, title) }
+        }
+        page.addView(apply, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
+        setContentView(page)
+        applySystemBarInsets(page)
+        window.statusBarColor = wallpaperBarColor(id)
+        window.navigationBarColor = Color.rgb(25, 20, 25)
+    }
+
+    private fun applyWallpaper(id: String, title: String) {
+        prefs.edit().putString("home_wallpaper", id).apply()
+        setContentView(root)
+        showHome()
+        Toast.makeText(this, "$title applied", Toast.LENGTH_SHORT).show()
+    }
+
     private fun showMenu() {
         val entries = arrayOf(
             "◷   History", "☆   Bookmarks", "↓   Downloads",
             "▣   Recent Tabs", "⚙   Settings", "＋   New tab",
             if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode",
-            "✦   Alice AI"
+            "✦   Alice AI", "▧   Background Gallery"
         )
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -921,6 +1147,7 @@ class MainActivity : Activity() {
                         4 -> showSettings()
                         5 -> newTab()
                         7 -> openAlice()
+                        8 -> showBackgroundGallery()
                         6 -> {
                             if (!incognitoMode) {
                                 CookieManager.getInstance().removeAllCookies(null)
