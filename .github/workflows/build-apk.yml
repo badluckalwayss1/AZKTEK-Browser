@@ -2,7 +2,7 @@ name: Build AZKTEK APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/siri-ai ]
+    branches: [ main, feature/siri-ai, feature/azktek-ai ]
 jobs:
   build:
     runs-on: ubuntu-latest
