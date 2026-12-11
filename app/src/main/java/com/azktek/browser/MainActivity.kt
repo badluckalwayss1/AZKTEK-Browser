@@ -296,7 +296,15 @@ class MainActivity : Activity() {
         }
         bottom.addView(button("♧") { shareCurrentPage() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("✦") { openAlice() }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        bottom.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_alice)
+            contentDescription = "Alice AI"
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openAlice() }
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("▢ " + tabs.size) { showTabs() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(50), 1f))
         root.addView(bottom)
