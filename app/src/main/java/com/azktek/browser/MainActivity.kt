@@ -447,24 +447,9 @@ class MainActivity : Activity() {
         }
 
         searchRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-        }
-        searchRow.addView(button("＋") { newTab() })
-        address = EditText(this).apply {
-            hint = "Search or site"; setHintTextColor(Color.rgb(155, 155, 160)); setTextColor(Color.BLACK)
-            textSize = 15f; setSingleLine(true); imeOptions = EditorInfo.IME_ACTION_GO
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = dp(40).toFloat()
-            }
-            setPadding(dp(18), 0, dp(18), 0)
-            setOnEditorActionListener { _, action, _ ->
-                if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
-                    navigate(text.toString()); true
-                } else false
-            }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5), 0, dp(5))
         }
         val searchGlow = FrameLayout(this).apply {
             background = GradientDrawable(
@@ -474,9 +459,41 @@ class MainActivity : Activity() {
             elevation = dp(12).toFloat()
             setPadding(dp(2), dp(2), dp(2), dp(2))
         }
+        address = EditText(this).apply {
+            hint = "Search or site"
+            setHintTextColor(Color.rgb(145, 145, 150))
+            setTextColor(Color.BLACK)
+            textSize = 15f
+            setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_GO
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(40).toFloat()
+            }
+            setPadding(dp(54), 0, dp(54), 0)
+            setOnEditorActionListener { _, action, _ ->
+                if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
+                    navigate(text.toString()); true
+                } else false
+            }
+        }
         searchGlow.addView(address, FrameLayout.LayoutParams(-1, -1))
-        searchRow.addView(searchGlow, LinearLayout.LayoutParams(0, dp(54), 1f))
-        searchRow.addView(button("🎙") { voiceSearch() })
+        searchGlow.addView(TextView(this).apply {
+            text = "+"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 155, 55))
+            setOnClickListener { newTab() }
+        }, FrameLayout.LayoutParams(dp(48), -1, Gravity.START or Gravity.CENTER_VERTICAL))
+        searchGlow.addView(TextView(this).apply {
+            text = "🎙"
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(85, 85, 90))
+            setOnClickListener { voiceSearch() }
+        }, FrameLayout.LayoutParams(dp(48), -1, Gravity.END or Gravity.CENTER_VERTICAL))
+        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
         root.addView(searchRow)
 
         val bottom = LinearLayout(this).apply {
@@ -1516,8 +1533,131 @@ class MainActivity : Activity() {
             .setNeutralButton("Clear") { _, _ -> if (title == "History") { history.clear(); prefs.edit().remove("history").apply() } else { bookmarks.clear(); prefs.edit().remove("bookmarks").apply() } }.show()
     }
     private fun openDownloads() {
-        try { startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
-        catch (_: Exception) { Toast.makeText(this, "Open Downloads from Android notification or Files app", Toast.LENGTH_LONG).show() }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(18, 18, 18))
+        }
+        val tabsBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(18, 18, 18))
+        }
+        fun tabIcon(glyph: String, selected: Boolean, action: () -> Unit) {
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setOnClickListener { action() }
+            }
+            cell.addView(TextView(this).apply {
+                text = glyph
+                textSize = 29f
+                gravity = Gravity.CENTER
+                setTextColor(if (selected) Color.rgb(85, 145, 255) else Color.LTGRAY)
+            }, LinearLayout.LayoutParams(-1, dp(54)))
+            cell.addView(View(this).apply {
+                setBackgroundColor(if (selected) Color.rgb(75, 135, 255) else Color.TRANSPARENT)
+            }, LinearLayout.LayoutParams(dp(66), dp(3)))
+            tabsBar.addView(cell, LinearLayout.LayoutParams(0, dp(57), 1f))
+        }
+        tabIcon("☆", false) { showList("Bookmarks", bookmarks) }
+        tabIcon("◷", false) { showHistoryPage() }
+        tabIcon("↓", true) { openDownloads() }
+        tabIcon("×", false) { setContentView(root); applySystemBarInsets(root) }
+        page.addView(tabsBar)
+        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
+            LinearLayout.LayoutParams(-1, dp(1)))
+        page.addView(TextView(this).apply {
+            text = "Downloads"
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setPadding(dp(24), dp(28), dp(20), dp(22))
+        })
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query())
+        val downloadedRows = mutableListOf<Triple<Long, String, String>>()
+        var usedBytes = 0L
+        cursor?.use { cur ->
+            val idCol = cur.getColumnIndex(DownloadManager.COLUMN_ID)
+            val titleCol = cur.getColumnIndex(DownloadManager.COLUMN_TITLE)
+            val statusCol = cur.getColumnIndex(DownloadManager.COLUMN_STATUS)
+            val sizeCol = cur.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+            while (cur.moveToNext()) {
+                val id = if (idCol >= 0) cur.getLong(idCol) else -1L
+                val title = if (titleCol >= 0) cur.getString(titleCol) ?: "Download" else "Download"
+                val statusValue = if (statusCol >= 0) cur.getInt(statusCol) else -1
+                val size = if (sizeCol >= 0) cur.getLong(sizeCol).coerceAtLeast(0L) else 0L
+                if (statusValue == DownloadManager.STATUS_SUCCESSFUL) {
+                    usedBytes += size
+                    downloadedRows.add(Triple(id, title, "Downloaded"))
+                } else {
+                    downloadedRows.add(Triple(id, title, "Downloading"))
+                }
+            }
+        }
+        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val totalBytes = stat.totalBytes.coerceAtLeast(1L)
+        val usedLabel = String.format(Locale.US, "%.2f KB", usedBytes / 1024.0)
+        val totalLabel = String.format(Locale.US, "%.2f GB", totalBytes / (1024.0 * 1024.0 * 1024.0))
+        page.addView(TextView(this).apply {
+            text = "Using $usedLabel of $totalLabel"
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(dp(24), dp(18), dp(20), dp(18))
+        })
+        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
+            LinearLayout.LayoutParams(-1, dp(1)))
+        if (downloadedRows.isEmpty()) {
+            val empty = FrameLayout(this)
+            empty.addView(TextView(this).apply {
+                text = "You’ll find your downloads here"
+                textSize = 20f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(225, 225, 228))
+            }, FrameLayout.LayoutParams(-1, -1))
+            page.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            downloadedRows.forEach { item ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(24), dp(12), dp(18), dp(12))
+                    setOnClickListener {
+                        try {
+                            val uri = manager.getUriForDownloadedFile(item.first)
+                            if (uri != null) {
+                                val mime = contentResolver.getType(uri) ?: "*/*"
+                                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                            }
+                        } catch (_: Exception) {
+                            Toast.makeText(this@MainActivity, "Can't open this download", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                row.addView(TextView(this).apply {
+                    text = item.second
+                    textSize = 16f
+                    setTextColor(Color.WHITE)
+                })
+                row.addView(TextView(this).apply {
+                    text = item.third
+                    textSize = 12f
+                    setTextColor(Color.LTGRAY)
+                })
+                list.addView(row, LinearLayout.LayoutParams(-1, dp(68)))
+                list.addView(View(this).apply { setBackgroundColor(Color.rgb(45, 45, 45)) },
+                    LinearLayout.LayoutParams(-1, dp(1)))
+            }
+            page.addView(ScrollView(this).apply { addView(list) },
+                LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        setContentView(page)
+        applySystemBarInsets(page)
+        window.statusBarColor = Color.rgb(18, 18, 18)
+        window.navigationBarColor = Color.rgb(18, 18, 18)
     }
     private fun showSettings() {
         startActivity(Intent(this, SettingsActivity::class.java))
