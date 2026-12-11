@@ -19,6 +19,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Update Yandex-style working bottom toolbar icons
+        run: python3 scripts/update_yandex_bottom_bar.py
       - name: Add live transparent home weather widget
         run: python3 scripts/add_home_weather.py
       - name: Update full-width Yandex-style search bar
