@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private var home = true
     private var incognitoMode = false
     private val tabs = mutableListOf<String>()
+    private val tabPreviews = mutableListOf<Bitmap?>()
     private var currentTab = 0
     private val VOICE = 401
 
@@ -50,6 +51,7 @@ class MainActivity : Activity() {
         history.addAll(prefs.getStringSet("history", emptySet()) ?: emptySet())
         bookmarks.addAll(prefs.getStringSet("bookmarks", emptySet()) ?: emptySet())
         tabs.add("")
+        tabPreviews.add(null)
         buildUi()
         showHome()
     }
@@ -124,6 +126,7 @@ class MainActivity : Activity() {
                         prefs.edit().putStringSet("history", history.toSet()).apply()
                         tabs[currentTab] = url
                     }
+                    view?.post { captureTabScreenshot() }
                 }
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val u = request?.url?.toString() ?: return false
@@ -150,7 +153,9 @@ class MainActivity : Activity() {
                         if (captured || target.isBlank() || target == "about:blank") return
                         captured = true
                         runOnUiThread {
+                            captureTabScreenshot()
                             tabs.add(target)
+                            tabPreviews.add(null)
                             currentTab = tabs.lastIndex
                             setContentView(root)
                             home = false
@@ -336,7 +341,9 @@ class MainActivity : Activity() {
         home = false; address.setText(url); web.loadUrl(url)
     }
     private fun openUrlInNewTab(url: String) {
+        captureTabScreenshot()
         tabs.add(url)
+        tabPreviews.add(null)
         currentTab = tabs.lastIndex
         home = false
         address.setText(url)
@@ -345,7 +352,8 @@ class MainActivity : Activity() {
     }
 
     private fun newTab() {
-        tabs.add(""); currentTab = tabs.lastIndex
+        captureTabScreenshot()
+        tabs.add(""); tabPreviews.add(null); currentTab = tabs.lastIndex
         web.animate().alpha(0.35f).setDuration(90).withEndAction {
             web.alpha = 1f; showHome()
         }.start()
@@ -357,7 +365,32 @@ class MainActivity : Activity() {
             .toMutableList().also { if (!it.contains("News")) it.add("News"); if (!it.contains("Work")) it.add("Work") }
     }
 
+    // Keep a real rendered snapshot for each tab so inactive cards never use fake previews.
+    private fun captureTabScreenshot() {
+        if (!::web.isInitialized || currentTab !in tabs.indices || web.width <= 0 || web.height <= 0) return
+        try {
+            val maxWidth = 480
+            val scale = minOf(1f, maxWidth.toFloat() / web.width.toFloat())
+            val outWidth = (web.width * scale).toInt().coerceAtLeast(1)
+            val outHeight = (web.height * scale).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.scale(scale, scale)
+            web.draw(canvas)
+            val old = tabPreviews.getOrNull(currentTab)
+            if (currentTab < tabPreviews.size) tabPreviews[currentTab] = bitmap
+            else {
+                while (tabPreviews.size < tabs.size) tabPreviews.add(null)
+                tabPreviews[currentTab] = bitmap
+            }
+            if (old != null && old !== bitmap && !old.isRecycled) old.recycle()
+        } catch (_: Exception) {
+            // Keep the previous screenshot if WebView cannot be drawn during a transition.
+        }
+    }
+
     private fun showTabs() {
+        captureTabScreenshot()
         val tabScreen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(18, 18, 20))
@@ -384,7 +417,9 @@ class MainActivity : Activity() {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Close all") { _, _ ->
                     tabs.clear()
+                    tabPreviews.clear()
                     tabs.add("")
+                    tabPreviews.add(null)
                     currentTab = 0
                     activeWorkspace = "All Tabs"
                     setContentView(root)
@@ -442,17 +477,13 @@ class MainActivity : Activity() {
             val previewImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setBackgroundColor(Color.rgb(19, 19, 21))
+                setImageBitmap(tabPreviews.getOrNull(index))
+                contentDescription = "Live page screenshot for $host"
             }
-            if (index == currentTab && web.width > 0 && web.height > 0) {
-                try {
-                    val bitmap = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.ARGB_8888)
-                    web.draw(Canvas(bitmap))
-                    previewImage.setImageBitmap(bitmap)
-                } catch (_: Exception) { }
-            } else {
+            if (tabPreviews.getOrNull(index) == null) {
                 preview.addView(TextView(this).apply {
-                    text = if (url.isBlank()) "AZKTEK\nSearch or enter a website" else host
-                    textSize = 15f
+                    text = if (url.isBlank()) "Loading page preview…" else "Open tab to capture page preview"
+                    textSize = 13f
                     gravity = Gravity.CENTER
                     setTextColor(Color.LTGRAY)
                     setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -561,6 +592,7 @@ class MainActivity : Activity() {
 
     private fun selectTab(index: Int) {
         if (index !in tabs.indices) return
+        captureTabScreenshot()
         currentTab = index
         val url = tabs[index]
         setContentView(root)
@@ -573,8 +605,10 @@ class MainActivity : Activity() {
 
     private fun closeTab(index: Int) {
         if (index !in tabs.indices) return
+        captureTabScreenshot()
         tabs.removeAt(index)
-        if (tabs.isEmpty()) tabs.add("")
+        if (index < tabPreviews.size) tabPreviews.removeAt(index)
+        if (tabs.isEmpty()) { tabs.add(""); tabPreviews.add(null) }
         if (currentTab >= tabs.size) currentTab = tabs.lastIndex
         else if (index < currentTab) currentTab--
         if (index == currentTab || tabs.size == 1 && tabs[0].isBlank()) {
@@ -676,6 +710,7 @@ class MainActivity : Activity() {
             0 -> openUrlInNewTab(target)
             1 -> {
                 tabs.add(target)
+                tabPreviews.add(null)
                 Toast.makeText(this, "Opened in background", Toast.LENGTH_SHORT).show()
             }
             2 -> {
@@ -686,7 +721,9 @@ class MainActivity : Activity() {
                 incognitoMode = true
                 web.clearCache(true)
                 web.clearHistory()
+                captureTabScreenshot()
                 tabs.add(target)
+                tabPreviews.add(null)
                 currentTab = tabs.lastIndex
                 home = false
                 address.setText(target)
