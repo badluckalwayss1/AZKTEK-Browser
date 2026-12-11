@@ -314,6 +314,6 @@ else:
     if count != 1:
         raise SystemExit("Could not locate existing showMenu() block; no source changes made")
     src = updated
-    src = src.replace('body{margin:0;background:#111113;color:#f5f5f5;', 'body{margin:0;background:\${prefs.getString("home_background", "#111113") ?: "#111113"};color:#f5f5f5;', 1)
+    src = src.replace('body{margin:0;background:#111113;color:#f5f5f5;', 'body{margin:0;background:' + '$' + '{prefs.getString("home_background", "#111113") ?: "#111113"};color:#f5f5f5;', 1)
     path.write_text(src, encoding="utf-8")
     print("Installed Yandex-style bottom-sheet menu with 16 action tiles and handlers")
