@@ -110,8 +110,9 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(5), dp(8), dp(5))
         }
         top.addView(TextView(this).apply {
-            text = "♛"; textSize = 27f; setTextColor(gold); gravity = Gravity.CENTER
-            background = rounded(panel, 50)
+            text = "A"; textSize = 27f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(229, 9, 20)); gravity = Gravity.CENTER
+            background = rounded(Color.WHITE, 50)
         }, LinearLayout.LayoutParams(dp(44), dp(44)))
         top.addView(TextView(this).apply {
             text = "AZKTEK"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD
