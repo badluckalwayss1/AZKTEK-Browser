@@ -21,6 +21,8 @@ jobs:
         run: python3 scripts/update_yandex_searchbar.py
       - name: Add Yandex-style working browser menu
         run: python3 scripts/update_yandex_menu.py
+      - name: Add selectable home background themes
+        run: python3 scripts/add_background_themes.py
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
