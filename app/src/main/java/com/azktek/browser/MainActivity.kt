@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private val bookmarks = mutableListOf<String>()
     private var home = true
     private var incognitoMode = false
+    private var historyPageOpen = false
     private val tabs = mutableListOf<String>()
     private val tabPreviews = mutableListOf<Bitmap?>()
     private var currentTab = 0
@@ -603,7 +604,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("♧") { showList("Bookmarks", bookmarks) },
             LinearLayout.LayoutParams(0, dp(50), 1f))
-        bottom.addView(button("◷") { showList("History", history) },
+        bottom.addView(button("◷") { showHistoryPage() },
             LinearLayout.LayoutParams(0, dp(50), 1f))
         bottom.addView(button("＋") { newTab() },
             LinearLayout.LayoutParams(0, dp(50), 1f))
@@ -957,6 +958,135 @@ class MainActivity : Activity() {
     }
 
     private var menuPopup: PopupWindow? = null
+
+    private fun showHistoryPage() {
+        historyPageOpen = true
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(17, 17, 18))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setBackgroundColor(Color.rgb(39, 39, 41))
+        }
+        header.addView(button("‹") { historyPageOpen = false; setContentView(root) })
+        val heading = TextView(this).apply {
+            text = "History"; textSize = 20f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+        }
+        header.addView(heading, LinearLayout.LayoutParams(0, dp(52), 1f))
+        header.addView(button("⌕") {
+            val field = EditText(this).apply {
+                hint = "Search history"; setHintTextColor(Color.LTGRAY)
+                setTextColor(Color.WHITE); textSize = 15f
+                setSingleLine(true); setPadding(dp(12), 0, dp(12), 0)
+                background = rounded(Color.rgb(48,48,50), 24)
+            }
+            AlertDialog.Builder(this).setTitle("Search history").setView(field)
+                .setPositiveButton("Search") { _, _ -> renderHistoryRows(page, field.text.toString()) }
+                .setNegativeButton("Cancel", null).show()
+        })
+        header.addView(button("♜") {
+            AlertDialog.Builder(this).setTitle("Clear browsing history?")
+                .setMessage("This will remove all AZKTEK history entries.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Clear") { _, _ ->
+                    history.clear()
+                    prefs.edit().remove("history").apply()
+                    renderHistoryRows(page, "")
+                }.show()
+        })
+        page.addView(header)
+        val searchHistory = TextView(this).apply {
+            text = "Search history     ›"; textSize = 15f
+            setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(15), dp(20), dp(15))
+            setOnClickListener {
+                val field = EditText(this@MainActivity).apply {
+                    hint = "Search history"; setTextColor(Color.WHITE)
+                    setHintTextColor(Color.GRAY); setSingleLine(true)
+                }
+                AlertDialog.Builder(this@MainActivity).setTitle("Search history").setView(field)
+                    .setPositiveButton("Search") { _, _ -> renderHistoryRows(page, field.text.toString()) }
+                    .setNegativeButton("Cancel", null).show()
+            }
+        }
+        page.addView(searchHistory)
+        val scroll = ScrollView(this)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(rows)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            setPadding(dp(4), dp(3), dp(4), dp(3))
+            setBackgroundColor(Color.rgb(39,39,41))
+        }
+        nav.addView(button("♧") { showList("Bookmarks", bookmarks) }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        nav.addView(button("◷") { showHistoryPage() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        nav.addView(button("▢") { showTabs() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        nav.addView(button("＋") { newTab() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        nav.addView(button("☰") { showMenu() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        page.addView(nav)
+        renderHistoryRows(page, "")
+        setContentView(page)
+        applySystemBarInsets(page)
+    }
+
+    private fun renderHistoryRows(page: LinearLayout, query: String) {
+        val scroll = page.getChildAt(2) as? ScrollView ?: return
+        val rows = scroll.getChildAt(0) as? LinearLayout ?: return
+        rows.removeAllViews()
+        val filtered = history.filter { it.contains(query, ignoreCase = true) }
+        if (filtered.isEmpty()) {
+            rows.addView(TextView(this).apply {
+                text = if (query.isBlank()) "No browsing history yet" else "No matching history"
+                textSize = 16f; setTextColor(Color.LTGRAY)
+                setPadding(dp(24), dp(28), dp(24), dp(28))
+            })
+            return
+        }
+        rows.addView(TextView(this).apply {
+            text = "Today"; textSize = 16f; setTextColor(Color.LTGRAY)
+            setPadding(dp(24), dp(18), dp(12), dp(8))
+        })
+        filtered.forEach { url ->
+            val uri = try { Uri.parse(url) } catch (_: Exception) { null }
+            val host = uri?.host ?: url
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(18), dp(8), dp(12), dp(8))
+                minimumHeight = dp(70)
+            }
+            val favicon = TextView(this).apply {
+                text = host.firstOrNull()?.uppercase() ?: "•"
+                textSize = 17f; typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = rounded(Color.rgb(55,55,58), 28)
+            }
+            row.addView(favicon, LinearLayout.LayoutParams(dp(42), dp(42)))
+            val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(6), 0) }
+            labels.addView(TextView(this).apply {
+                text = host; textSize = 16f; setTextColor(Color.WHITE)
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            labels.addView(TextView(this).apply {
+                text = url; textSize = 12f; setTextColor(Color.LTGRAY)
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            labels.setOnClickListener { historyPageOpen = false; navigate(url) }
+            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(button("×") {
+                history.remove(url)
+                prefs.edit().putStringSet("history", history.toSet()).apply()
+                renderHistoryRows(page, query)
+            })
+            rows.addView(row)
+        }
+    }
+
     private fun showList(title: String, list: List<String>) {
         if (list.isEmpty()) { AlertDialog.Builder(this).setTitle(title).setMessage("Nothing here yet").setPositiveButton("OK", null).show(); return }
         AlertDialog.Builder(this).setTitle(title).setItems(list.toTypedArray()) { _, i -> navigate(list[i]) }
@@ -1006,7 +1136,10 @@ class MainActivity : Activity() {
         }
     }
     override fun onBackPressed() {
-        if (web.canGoBack() && !home) web.goBack() else showHome()
+        if (historyPageOpen) {
+            historyPageOpen = false
+            setContentView(root)
+        } else if (web.canGoBack() && !home) web.goBack() else showHome()
     }
     override fun onDestroy() {
         if (::web.isInitialized) {
