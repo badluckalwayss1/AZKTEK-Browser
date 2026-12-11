@@ -377,13 +377,11 @@ class MainActivity : Activity() {
             val canvas = Canvas(bitmap)
             canvas.scale(scale, scale)
             web.draw(canvas)
-            val old = tabPreviews.getOrNull(currentTab)
             if (currentTab < tabPreviews.size) tabPreviews[currentTab] = bitmap
             else {
                 while (tabPreviews.size < tabs.size) tabPreviews.add(null)
                 tabPreviews[currentTab] = bitmap
             }
-            if (old != null && old !== bitmap && !old.isRecycled) old.recycle()
         } catch (_: Exception) {
             // Keep the previous screenshot if WebView cannot be drawn during a transition.
         }
