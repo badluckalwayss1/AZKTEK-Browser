@@ -39,6 +39,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!getSharedPreferences("azktek", MODE_PRIVATE).getBoolean("welcome_accepted", false)) {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+            finish()
+            return
+        }
         window.statusBarColor = bg
         window.navigationBarColor = bg
         // Draw the app background behind system bars, then inset the entire browser UI.
