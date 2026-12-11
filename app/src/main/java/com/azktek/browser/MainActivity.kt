@@ -143,18 +143,26 @@ class MainActivity : Activity() {
         setContentView(root)
         // Keep AZKTEK's own bottom toolbar above Android's system navigation area.
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = if (Build.VERSION.SDK_INT >= 30) {
-                insets.getInsets(WindowInsets.Type.systemBars())
+            val left: Int
+            val topInset: Int
+            val right: Int
+            val bottomInset: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                left = bars.left
+                topInset = bars.top
+                right = bars.right
+                bottomInset = bars.bottom
             } else {
                 @Suppress("DEPRECATION")
-                android.graphics.Insets.of(
-                    insets.systemWindowInsetLeft,
-                    insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight,
-                    insets.systemWindowInsetBottom
-                )
+                run {
+                    left = insets.systemWindowInsetLeft
+                    topInset = insets.systemWindowInsetTop
+                    right = insets.systemWindowInsetRight
+                    bottomInset = insets.systemWindowInsetBottom
+                }
             }
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            view.setPadding(left, topInset, right, bottomInset)
             insets
         }
         root.requestApplyInsets()
