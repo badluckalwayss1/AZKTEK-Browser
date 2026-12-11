@@ -517,6 +517,16 @@ class MainActivity : Activity() {
                     color = Color.WHITE
                     textAlign = android.graphics.Paint.Align.CENTER
                 }
+                private val liquidPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.FILL
+                    color = Color.rgb(151, 111, 255)
+                    alpha = 155
+                }
+                private val wavePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.FILL
+                    color = Color.rgb(194, 167, 255)
+                    alpha = 190
+                }
                 init {
                     contentDescription = description
                     isClickable = true
@@ -557,6 +567,21 @@ class MainActivity : Activity() {
                                 cubicTo(15f, 1f, 5f, -11f, 0f, -19f)
                                 close()
                             }
+                            // A restrained liquid fill moves inside the droplet silhouette.
+                            val phase = (android.os.SystemClock.uptimeMillis() % 2400L) / 2400f
+                            canvas.save()
+                            canvas.clipPath(droplet)
+                            canvas.drawRect(-17f, 2f, 17f, 23f, liquidPaint)
+                            val wave = android.graphics.Path().apply {
+                                val level = 4f + kotlin.math.sin(phase * Math.PI * 2.0).toFloat() * 3f
+                                moveTo(-17f, level)
+                                cubicTo(-9f, level - 5f, 0f, level + 5f, 17f, level - 1f)
+                                lineTo(17f, 23f)
+                                lineTo(-17f, 23f)
+                                close()
+                            }
+                            canvas.drawPath(wave, wavePaint)
+                            canvas.restore()
                             canvas.drawPath(droplet, stroke)
                         }
                         // Tabs: small overlapping outline cards with tab count.
@@ -574,6 +599,7 @@ class MainActivity : Activity() {
                         }
                     }
                     canvas.restore()
+                    if (kind == 2 && isShown) postInvalidateDelayed(60L)
                 }
             }
         bottom.addView(navIcon(0, "Share current page") { shareCurrentPage() },
