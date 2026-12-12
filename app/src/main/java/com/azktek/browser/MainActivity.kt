@@ -702,9 +702,10 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
-        root.background = wallpaperDrawable(prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon")
+        val wallpaper = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
+        root.background = HomeWallpaper.drawable(wallpaper)
         web.setBackgroundColor(Color.TRANSPARENT)
-        val barColor = wallpaperBarColor(prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon")
+        val barColor = HomeWallpaper.barColor(wallpaper)
         window.statusBarColor = barColor
         window.navigationBarColor = barColor
         home = true
@@ -1584,35 +1585,6 @@ class MainActivity : Activity() {
     }
 
 
-    private fun wallpaperDrawable(id: String): GradientDrawable {
-        val colors = when (id) {
-            "yandex_canyon" -> intArrayOf(Color.rgb(61, 26, 42), Color.rgb(157, 66, 45), Color.rgb(26, 83, 99), Color.rgb(49, 24, 48))
-            "miui_blush" -> intArrayOf(Color.rgb(255, 196, 207), Color.rgb(242, 133, 159), Color.rgb(112, 74, 132))
-            "soft_cream" -> intArrayOf(Color.rgb(255, 248, 230), Color.rgb(239, 220, 184), Color.rgb(215, 190, 157))
-            "pure_white" -> intArrayOf(Color.WHITE, Color.rgb(238, 243, 250), Color.rgb(220, 229, 240))
-            "ocean" -> intArrayOf(Color.rgb(5, 65, 103), Color.rgb(18, 137, 166), Color.rgb(105, 204, 211))
-            "aurora" -> intArrayOf(Color.rgb(9, 35, 67), Color.rgb(31, 116, 121), Color.rgb(116, 66, 151))
-            "full_glow" -> intArrayOf(Color.rgb(8, 6, 20), Color.rgb(83, 25, 133), Color.rgb(25, 24, 94), Color.rgb(8, 6, 20))
-            "midnight" -> intArrayOf(Color.rgb(3, 5, 12), Color.rgb(27, 32, 48), Color.rgb(8, 10, 18))
-            else -> intArrayOf(Color.rgb(12, 12, 13), Color.rgb(25, 18, 32))
-        }
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-            gradientType = GradientDrawable.LINEAR_GRADIENT
-        }
-    }
-
-    private fun wallpaperBarColor(id: String): Int = when (id) {
-        "yandex_canyon" -> Color.rgb(55, 25, 39)
-        "miui_blush" -> Color.rgb(112, 48, 73)
-        "soft_cream" -> Color.rgb(249, 241, 225)
-        "pure_white" -> Color.rgb(238, 243, 250)
-        "ocean" -> Color.rgb(5, 65, 103)
-        "aurora" -> Color.rgb(9, 35, 67)
-        "full_glow" -> Color.rgb(12, 7, 28)
-        "midnight" -> Color.rgb(3, 5, 12)
-        else -> bg
-    }
-
     private fun showBackgroundGallery() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1679,7 +1651,7 @@ class MainActivity : Activity() {
         val albums = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun album(title: String, subtitle: String, id: String) {
             val card = FrameLayout(this).apply {
-                background = wallpaperDrawable(id)
+                background = HomeWallpaper.drawable(id)
                 clipToOutline = true
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 setOnClickListener { showWallpaperPreview(id, title) }
@@ -1735,7 +1707,7 @@ class MainActivity : Activity() {
                 setOnClickListener { showWallpaperPreview(id, title) }
             }
             val preview = View(this).apply {
-                background = wallpaperDrawable(id)
+                background = HomeWallpaper.drawable(id)
                 clipToOutline = true
             }
             card.addView(preview, LinearLayout.LayoutParams(-1, dp(138)))
@@ -1763,7 +1735,7 @@ class MainActivity : Activity() {
     }
 
     private fun showWallpaperPreview(id: String, title: String) {
-        val page = FrameLayout(this).apply { background = wallpaperDrawable(id) }
+        val page = FrameLayout(this).apply { background = HomeWallpaper.drawable(id) }
         val heading = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1791,7 +1763,7 @@ class MainActivity : Activity() {
         page.addView(apply, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM))
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = wallpaperBarColor(id)
+        window.statusBarColor = HomeWallpaper.barColor(id)
         window.navigationBarColor = Color.rgb(25, 20, 25)
     }
 
@@ -1881,15 +1853,16 @@ class MainActivity : Activity() {
 
     private fun showHistoryPage() {
         historyPageOpen = true
+        val wallpaper = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(17, 17, 18))
+            background = HomeWallpaper.drawable(wallpaper)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(5), dp(12), dp(5))
-            setBackgroundColor(Color.rgb(39, 39, 41))
+            setBackgroundColor(Color.argb(150, 0, 0, 0))
         }
         header.addView(button("‹") { historyPageOpen = false; setContentView(root) })
         val heading = TextView(this).apply {
@@ -1923,6 +1896,7 @@ class MainActivity : Activity() {
             text = "Search history     ›"; textSize = 15f
             setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(24), dp(15), dp(20), dp(15))
+            setBackgroundColor(Color.argb(110, 0, 0, 0))
             setOnClickListener {
                 val field = EditText(this@MainActivity).apply {
                     hint = "Search history"; setTextColor(Color.WHITE)
@@ -1942,7 +1916,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(4), dp(3), dp(4), dp(3))
-            setBackgroundColor(Color.rgb(39, 39, 41))
+            setBackgroundColor(Color.argb(150, 0, 0, 0))
         }
         fun historyNavIcon(kind: Int, label: String, selected: Boolean = false, action: () -> Unit): View {
             return object : View(this@MainActivity) {
@@ -2016,6 +1990,8 @@ class MainActivity : Activity() {
         renderHistoryRows(page, "")
         setContentView(page)
         applySystemBarInsets(page)
+        window.statusBarColor = HomeWallpaper.barColor(wallpaper)
+        window.navigationBarColor = HomeWallpaper.barColor(wallpaper)
     }
 
     private fun renderHistoryRows(page: LinearLayout, query: String) {
@@ -2028,12 +2004,14 @@ class MainActivity : Activity() {
                 text = if (query.isBlank()) "No browsing history yet" else "No matching history"
                 textSize = 16f; setTextColor(Color.LTGRAY)
                 setPadding(dp(24), dp(28), dp(24), dp(28))
+                setBackgroundColor(Color.argb(110, 0, 0, 0))
             })
             return
         }
         rows.addView(TextView(this).apply {
             text = "Today"; textSize = 16f; setTextColor(Color.LTGRAY)
             setPadding(dp(24), dp(18), dp(12), dp(8))
+            setBackgroundColor(Color.argb(110, 0, 0, 0))
         })
         filtered.forEach { url ->
             val uri = try { Uri.parse(url) } catch (_: Exception) { null }
@@ -2043,6 +2021,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(18), dp(8), dp(12), dp(8))
                 minimumHeight = dp(70)
+                setBackgroundColor(Color.argb(110, 0, 0, 0))
             }
             val favicon = TextView(this).apply {
                 text = host.firstOrNull()?.uppercase() ?: "•"
@@ -2077,14 +2056,15 @@ class MainActivity : Activity() {
             .setNeutralButton("Clear") { _, _ -> if (title == "History") { history.clear(); prefs.edit().remove("history").apply() } else { bookmarks.clear(); prefs.edit().remove("bookmarks").apply() } }.show()
     }
     private fun openDownloads() {
+        val wallpaper = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(18, 18, 18))
+            background = HomeWallpaper.drawable(wallpaper)
         }
         val tabsBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(18, 18, 18))
+            setBackgroundColor(Color.argb(150, 0, 0, 0))
         }
         fun tabIcon(glyph: String, selected: Boolean, action: () -> Unit) {
             val cell = LinearLayout(this).apply {
@@ -2108,7 +2088,7 @@ class MainActivity : Activity() {
         tabIcon("↓", true) { openDownloads() }
         tabIcon("×", false) { setContentView(root); applySystemBarInsets(root) }
         page.addView(tabsBar)
-        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
+        page.addView(View(this).apply { setBackgroundColor(Color.argb(110, 255, 255, 255)) },
             LinearLayout.LayoutParams(-1, dp(1)))
         page.addView(TextView(this).apply {
             text = "Downloads"
@@ -2116,6 +2096,7 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(dp(24), dp(28), dp(20), dp(22))
+            setBackgroundColor(Color.argb(110, 0, 0, 0))
         })
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         val cursor = manager.query(DownloadManager.Query())
@@ -2148,11 +2129,14 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextColor(Color.LTGRAY)
             setPadding(dp(24), dp(18), dp(20), dp(18))
+            setBackgroundColor(Color.argb(110, 0, 0, 0))
         })
-        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
+        page.addView(View(this).apply { setBackgroundColor(Color.argb(110, 255, 255, 255)) },
             LinearLayout.LayoutParams(-1, dp(1)))
         if (downloadedRows.isEmpty()) {
-            val empty = FrameLayout(this)
+            val empty = FrameLayout(this).apply {
+                setBackgroundColor(Color.argb(80, 0, 0, 0))
+            }
             empty.addView(TextView(this).apply {
                 text = "You’ll find your downloads here"
                 textSize = 20f
@@ -2168,6 +2152,7 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(24), dp(12), dp(18), dp(12))
+                    setBackgroundColor(Color.argb(110, 0, 0, 0))
                     setOnClickListener {
                         try {
                             val uri = manager.getUriForDownloadedFile(item.first)
@@ -2192,7 +2177,7 @@ class MainActivity : Activity() {
                     setTextColor(Color.LTGRAY)
                 })
                 list.addView(row, LinearLayout.LayoutParams(-1, dp(68)))
-                list.addView(View(this).apply { setBackgroundColor(Color.rgb(45, 45, 45)) },
+                list.addView(View(this).apply { setBackgroundColor(Color.argb(80, 255, 255, 255)) },
                     LinearLayout.LayoutParams(-1, dp(1)))
             }
             page.addView(ScrollView(this).apply { addView(list) },
@@ -2200,8 +2185,8 @@ class MainActivity : Activity() {
         }
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = Color.rgb(18, 18, 18)
-        window.navigationBarColor = Color.rgb(18, 18, 18)
+        window.statusBarColor = HomeWallpaper.barColor(wallpaper)
+        window.navigationBarColor = HomeWallpaper.barColor(wallpaper)
     }
     private fun showSettings() {
         startActivity(Intent(this, SettingsActivity::class.java))
