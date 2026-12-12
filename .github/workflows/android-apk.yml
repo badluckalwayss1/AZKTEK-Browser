@@ -42,3 +42,5 @@ jobs:
           retention-days: 14
 
 # Rebuild with continuous animated search-bar border.
+
+# Rebuild after fixing animated search overlay patch.
