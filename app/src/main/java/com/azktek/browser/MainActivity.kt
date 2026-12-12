@@ -2271,15 +2271,11 @@ class MainActivity : Activity() {
         if (downloadsSystemUiVisibility == null) {
             downloadsSystemUiVisibility = window.decorView.systemUiVisibility
         }
-        var lightSystemBars = window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        if (Build.VERSION.SDK_INT >= 26) {
-            lightSystemBars = lightSystemBars or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        }
-        window.decorView.systemUiVisibility = lightSystemBars
 
-        val pageBackground = Color.rgb(250, 250, 250)
-        val textPrimary = Color.rgb(32, 33, 36)
-        val textSecondary = Color.rgb(95, 99, 104)
+        val pageBackground = Color.rgb(9, 9, 10)
+        val cardColor = Color.rgb(27, 27, 30)
+        val textPrimary = Color.rgb(238, 238, 238)
+        val textSecondary = Color.rgb(190, 190, 190)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(pageBackground)
@@ -2469,14 +2465,14 @@ class MainActivity : Activity() {
                         else -> "⋯  Other"
                     }
                     textSize = 14f
-                    setTextColor(textPrimary)
                     gravity = Gravity.CENTER
                     setPadding(dp(16), 0, dp(16), 0)
                     background = GradientDrawable().apply {
-                        setColor(if (selected) Color.rgb(252, 226, 228) else Color.WHITE)
+                        setColor(cardColor)
                         cornerRadius = dp(22).toFloat()
-                        if (!selected) setStroke(dp(1), Color.rgb(218, 220, 224))
+                        setStroke(dp(1), if (selected) Color.rgb(225, 144, 71) else Color.rgb(72, 72, 72))
                     }
+                    setTextColor(if (selected) Color.rgb(225, 144, 71) else textPrimary)
                     setOnClickListener {
                         selectedCategory = category
                         renderDownloads()
@@ -2525,6 +2521,7 @@ class MainActivity : Activity() {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(dp(4), dp(8), 0, dp(8))
+                        background = rounded(cardColor, 14)
                         setOnClickListener { openItem(item) }
                     }
                     val icon = TextView(this).apply {
@@ -2537,7 +2534,7 @@ class MainActivity : Activity() {
                         textSize = 23f
                         gravity = Gravity.CENTER
                         setTextColor(textSecondary)
-                        background = rounded(Color.rgb(241, 243, 244), 12)
+                        background = rounded(Color.rgb(45, 45, 49), 12)
                     }
                     row.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
                     val details = LinearLayout(this).apply {
@@ -2582,10 +2579,9 @@ class MainActivity : Activity() {
                         setOnClickListener { showItemMenu(item, this) }
                     }
                     row.addView(overflow, LinearLayout.LayoutParams(dp(40), dp(48)))
-                    results.addView(row, LinearLayout.LayoutParams(-1, dp(68)))
-                    results.addView(View(this).apply {
-                        setBackgroundColor(Color.rgb(232, 234, 237))
-                    }, LinearLayout.LayoutParams(-1, dp(1)))
+                    results.addView(row, LinearLayout.LayoutParams(-1, dp(68)).apply {
+                        setMargins(0, dp(4), 0, dp(4))
+                    })
                 }
             }
         }
