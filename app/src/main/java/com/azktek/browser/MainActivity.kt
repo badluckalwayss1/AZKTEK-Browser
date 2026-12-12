@@ -1863,13 +1863,15 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(5), dp(12), dp(5))
             background = rounded(Color.rgb(25, 25, 28), 20)
         }
-        header.addView(button("‹") { historyPageOpen = false; setContentView(root) })
+        fun historyHeaderButton(label: String, action: () -> Unit) =
+            button(label, action).apply { setTextColor(Color.WHITE) }
+        header.addView(historyHeaderButton("‹") { historyPageOpen = false; setContentView(root) })
         val heading = TextView(this).apply {
             text = "History"; textSize = 20f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
         }
         header.addView(heading, LinearLayout.LayoutParams(0, dp(52), 1f))
-        header.addView(button("⌕") {
+        header.addView(historyHeaderButton("⌕") {
             val field = EditText(this).apply {
                 hint = "Search history"; setHintTextColor(Color.LTGRAY)
                 setTextColor(Color.WHITE); textSize = 15f
@@ -1880,7 +1882,7 @@ class MainActivity : Activity() {
                 .setPositiveButton("Search") { _, _ -> renderHistoryRows(page, field.text.toString()) }
                 .setNegativeButton("Cancel", null).show()
         })
-        header.addView(button("♜") {
+        header.addView(historyHeaderButton("♜") {
             AlertDialog.Builder(this).setTitle("Clear browsing history?")
                 .setMessage("This will remove all AZKTEK history entries.")
                 .setNegativeButton("Cancel", null)

@@ -153,19 +153,6 @@ class SettingsActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(40), dp(52)))
         page.addView(header)
 
-        val search = TextView(this).apply {
-            text = "⌕    Search settings"
-            textSize = 16f
-            setTextColor(mutedColor)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), 0, dp(18), 0)
-            background = rounded(cardColor, 32)
-        }
-        val searchParams = LinearLayout.LayoutParams(-1, dp(58)).apply {
-            setMargins(dp(24), dp(10), dp(24), dp(8))
-        }
-        page.addView(search, searchParams)
-
         val categories = arrayOf("You & Google", "Basics", "Advanced")
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
