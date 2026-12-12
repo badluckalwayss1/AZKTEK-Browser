@@ -17,8 +17,10 @@ if "setOnClickListener { showSearchOverlay() }" not in source:
         raise SystemExit("Could not locate address EditText block")
     source = source.replace(needle, replacement, 1)
 
-needle2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
-        // Continuously animate the search bar's neon gradient border.
+needle2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))'''
+replacement2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
+        searchRow.setOnClickListener { showSearchOverlay() }
+        // Floating animated neon search capsule.
         val borderAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 2400L
             repeatCount = android.animation.ValueAnimator.INFINITE
@@ -30,15 +32,9 @@ needle2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1,
                 val pink = evaluator.evaluate(fraction, Color.rgb(255, 76, 105), Color.rgb(255, 170, 70)) as Int
                 val purple = evaluator.evaluate(fraction, Color.rgb(151, 72, 255), Color.rgb(65, 145, 255)) as Int
                 (searchGlow.background as? GradientDrawable)?.colors = intArrayOf(pink, purple)
-                searchGlow.alpha = 0.88f + 0.12f * fraction
-                searchGlow.scaleX = 0.995f + 0.005f * fraction
+                searchGlow.alpha = 0.90f + 0.10f * fraction
             }
         }
-        searchGlow.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) { borderAnimator.start() }
-            override fun onViewDetachedFromWindow(view: View) { borderAnimator.cancel() }
-        })
-        if (searchGlow.isAttachedToWindow) borderAnimator.start()
         val floatingSearch = android.animation.ObjectAnimator.ofFloat(searchGlow, View.TRANSLATION_Y, 0f, -dp(3).toFloat()).apply {
             duration = 1800L
             repeatCount = android.animation.ValueAnimator.INFINITE
@@ -46,13 +42,11 @@ needle2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1,
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
         }
         searchGlow.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) { if (!floatingSearch.isStarted) floatingSearch.start() }
-            override fun onViewDetachedFromWindow(view: View) { floatingSearch.cancel() }
+            override fun onViewAttachedToWindow(view: View) { borderAnimator.start(); floatingSearch.start() }
+            override fun onViewDetachedFromWindow(view: View) { borderAnimator.cancel(); floatingSearch.cancel() }
         })
         root.addView(searchRow)'''
-replacement2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
-        searchRow.setOnClickListener { showSearchOverlay() }
-        root.addView(searchRow)'''
+
 if "searchRow.setOnClickListener { showSearchOverlay() }" not in source:
     if needle2 not in source:
         raise SystemExit("Could not locate search row block")
