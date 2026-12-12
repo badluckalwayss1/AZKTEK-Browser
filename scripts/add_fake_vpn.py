@@ -3,25 +3,31 @@ from pathlib import Path
 path = Path("app/src/main/java/com/azktek/browser/SettingsActivity.kt")
 source = path.read_text(encoding="utf-8")
 
-row_marker = '        addDivider(advanced)\n        addRow(advanced, "About AZKTEK", "Version 1.0", "A") { showAbout() }'
-row_replacement = '''        addDivider(advanced)
-        val demoVpnConnected = prefs.getBoolean("demo_vpn_connected", false)
-        val demoVpnServer = prefs.getString("demo_vpn_server", "Singapore") ?: "Singapore"
-        addRow(
-            advanced,
-            "VPN (Demo)",
-            "${if (demoVpnConnected) "Demo connected" else "Demo disconnected"} · $demoVpnServer · Not a real VPN",
-            "VPN"
-        ) {
-            showDemoVpn()
-        }
-        addDivider(advanced)
-        addRow(advanced, "About AZKTEK", "Version 1.0", "A") { showAbout() }'''
+about_row = 'addRow(advanced, "About AZKTEK", "Version 1.0", "A") { showAbout() }'
 
 if "private fun showDemoVpn()" not in source:
-    if row_marker not in source:
+    row_start = source.find(about_row)
+    if row_start < 0:
         raise SystemExit("Could not find the Advanced settings insertion point; refusing to modify source.")
-    source = source.replace(row_marker, row_replacement, 1)
+    line_start = source.rfind("\n", 0, row_start) + 1
+    line_end = source.find("\n", row_start)
+    if line_end < 0:
+        line_end = len(source)
+    indent = source[line_start:row_start]
+    original_row = source[line_start:line_end]
+    row_replacement = f'''{indent}val demoVpnConnected = prefs.getBoolean("demo_vpn_connected", false)
+{indent}val demoVpnServer = prefs.getString("demo_vpn_server", "Singapore") ?: "Singapore"
+{indent}addRow(
+{indent}    advanced,
+{indent}    "VPN (Demo)",
+{indent}    "${{if (demoVpnConnected) "Demo connected" else "Demo disconnected"}} · $demoVpnServer · Not a real VPN",
+{indent}    "VPN"
+{indent}) {{
+{indent}    showDemoVpn()
+{indent}}}
+{indent}addDivider(advanced)
+{original_row}'''
+    source = source.replace(original_row, row_replacement, 1)
 
     function_marker = "    private fun openGoogleServices() {"
     demo_function = '''    /** Visual-only VPN demo. It does not create a tunnel or protect network traffic. */
