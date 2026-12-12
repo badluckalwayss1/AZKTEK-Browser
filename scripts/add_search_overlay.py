@@ -44,8 +44,7 @@ replacement2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParam
         searchGlow.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) { borderAnimator.start(); floatingSearch.start() }
             override fun onViewDetachedFromWindow(view: View) { borderAnimator.cancel(); floatingSearch.cancel() }
-        })
-        root.addView(searchRow)'''
+        })'''
 
 if "searchRow.setOnClickListener { showSearchOverlay() }" not in source:
     if needle2 not in source:
