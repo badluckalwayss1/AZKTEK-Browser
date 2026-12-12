@@ -1853,16 +1853,15 @@ class MainActivity : Activity() {
 
     private fun showHistoryPage() {
         historyPageOpen = true
-        val wallpaper = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = HomeWallpaper.drawable(wallpaper)
+            setBackgroundColor(Color.rgb(9, 9, 10))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(5), dp(12), dp(5))
-            setBackgroundColor(Color.argb(150, 0, 0, 0))
+            background = rounded(Color.rgb(25, 25, 28), 20)
         }
         header.addView(button("‹") { historyPageOpen = false; setContentView(root) })
         val heading = TextView(this).apply {
@@ -1875,7 +1874,7 @@ class MainActivity : Activity() {
                 hint = "Search history"; setHintTextColor(Color.LTGRAY)
                 setTextColor(Color.WHITE); textSize = 15f
                 setSingleLine(true); setPadding(dp(12), 0, dp(12), 0)
-                background = rounded(Color.rgb(48,48,50), 24)
+                background = rounded(Color.rgb(38, 38, 41), 24)
             }
             AlertDialog.Builder(this).setTitle("Search history").setView(field)
                 .setPositiveButton("Search") { _, _ -> renderHistoryRows(page, field.text.toString()) }
@@ -1891,12 +1890,14 @@ class MainActivity : Activity() {
                     renderHistoryRows(page, "")
                 }.show()
         })
-        page.addView(header)
+        page.addView(header, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(12), dp(10), dp(12), dp(8))
+        })
         val searchHistory = TextView(this).apply {
             text = "Search history     ›"; textSize = 15f
             setTextColor(Color.WHITE); gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(24), dp(15), dp(20), dp(15))
-            setBackgroundColor(Color.argb(110, 0, 0, 0))
+            setPadding(dp(20), dp(15), dp(20), dp(15))
+            background = rounded(Color.rgb(25, 25, 28), 18)
             setOnClickListener {
                 val field = EditText(this@MainActivity).apply {
                     hint = "Search history"; setTextColor(Color.WHITE)
@@ -1907,7 +1908,9 @@ class MainActivity : Activity() {
                     .setNegativeButton("Cancel", null).show()
             }
         }
-        page.addView(searchHistory)
+        page.addView(searchHistory, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(14), 0, dp(14), dp(8))
+        })
         val scroll = ScrollView(this)
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(rows)
@@ -1916,7 +1919,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(4), dp(3), dp(4), dp(3))
-            setBackgroundColor(Color.argb(150, 0, 0, 0))
+            background = rounded(Color.rgb(25, 25, 28), 22)
         }
         fun historyNavIcon(kind: Int, label: String, selected: Boolean = false, action: () -> Unit): View {
             return object : View(this@MainActivity) {
@@ -1986,12 +1989,14 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(60), 1f))
         nav.addView(historyNavIcon(4, "Browser menu") { showMenu() },
             LinearLayout.LayoutParams(0, dp(60), 1f))
-        page.addView(nav)
+        page.addView(nav, LinearLayout.LayoutParams(-1, dp(66)).apply {
+            setMargins(dp(12), dp(6), dp(12), dp(10))
+        })
         renderHistoryRows(page, "")
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = HomeWallpaper.barColor(wallpaper)
-        window.navigationBarColor = HomeWallpaper.barColor(wallpaper)
+        window.statusBarColor = Color.rgb(9, 9, 10)
+        window.navigationBarColor = Color.rgb(9, 9, 10)
     }
 
     private fun renderHistoryRows(page: LinearLayout, query: String) {
@@ -2003,15 +2008,16 @@ class MainActivity : Activity() {
             rows.addView(TextView(this).apply {
                 text = if (query.isBlank()) "No browsing history yet" else "No matching history"
                 textSize = 16f; setTextColor(Color.LTGRAY)
-                setPadding(dp(24), dp(28), dp(24), dp(28))
-                setBackgroundColor(Color.argb(110, 0, 0, 0))
+                setPadding(dp(20), dp(24), dp(20), dp(24))
+                background = rounded(Color.rgb(25, 25, 28), 18)
+            }, LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(dp(14), dp(8), dp(14), dp(4))
             })
             return
         }
         rows.addView(TextView(this).apply {
             text = "Today"; textSize = 16f; setTextColor(Color.LTGRAY)
-            setPadding(dp(24), dp(18), dp(12), dp(8))
-            setBackgroundColor(Color.argb(110, 0, 0, 0))
+            setPadding(dp(18), dp(16), dp(12), dp(8))
         })
         filtered.forEach { url ->
             val uri = try { Uri.parse(url) } catch (_: Exception) { null }
@@ -2021,7 +2027,8 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(18), dp(8), dp(12), dp(8))
                 minimumHeight = dp(70)
-                setBackgroundColor(Color.argb(110, 0, 0, 0))
+                background = rounded(Color.rgb(25, 25, 28), 18)
+                clipToOutline = true
             }
             val favicon = TextView(this).apply {
                 text = host.firstOrNull()?.uppercase() ?: "•"
@@ -2046,7 +2053,9 @@ class MainActivity : Activity() {
                 prefs.edit().putStringSet("history", history.toSet()).apply()
                 renderHistoryRows(page, query)
             })
-            rows.addView(row)
+            rows.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(dp(14), dp(4), dp(14), dp(4))
+            })
         }
     }
 
