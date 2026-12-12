@@ -17,6 +17,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
 import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,6 +29,7 @@ class SettingsActivity : Activity() {
     private val cardColor = Color.rgb(56, 56, 56)
     private val textColor = Color.rgb(238, 238, 238)
     private val mutedColor = Color.rgb(190, 190, 190)
+    private var selectedCategory = 0
     private lateinit var content: LinearLayout
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -157,9 +159,46 @@ class SettingsActivity : Activity() {
             background = rounded(cardColor, 32)
         }
         val searchParams = LinearLayout.LayoutParams(-1, dp(58)).apply {
-            setMargins(dp(24), dp(10), dp(24), dp(24))
+            setMargins(dp(24), dp(10), dp(24), dp(8))
         }
         page.addView(search, searchParams)
+
+        val categories = arrayOf("You & Google", "Basics", "Advanced")
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val tabsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(dp(12), 0, dp(12), 0)
+            addView(tabs)
+        }
+        categories.forEachIndexed { index, label ->
+            val tab = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (selectedCategory != index) {
+                        selectedCategory = index
+                        render()
+                    }
+                }
+            }
+            tab.addView(TextView(this).apply {
+                text = label
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(if (selectedCategory == index) textColor else mutedColor)
+                setPadding(dp(14), 0, dp(14), 0)
+            }, LinearLayout.LayoutParams(-2, 0, 1f))
+            tab.addView(View(this).apply {
+                setBackgroundColor(if (selectedCategory == index) Color.rgb(225, 144, 71) else Color.TRANSPARENT)
+            }, LinearLayout.LayoutParams(-1, dp(3)))
+            tabs.addView(tab, LinearLayout.LayoutParams(-2, dp(52)))
+        }
+        page.addView(tabsScroll, LinearLayout.LayoutParams(-1, dp(54)))
 
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
@@ -169,71 +208,77 @@ class SettingsActivity : Activity() {
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        section("You and Google")
-        val accountCard = card()
-        addRow(accountCard, "Faisal Karim", "Google account and sync", "F") {
-            openWeb("https://myaccount.google.com/")
+        if (selectedCategory == 0) {
+            section("You and Google")
+            val accountCard = card()
+            addRow(accountCard, "Faisal Karim", "Google account and sync", "F") {
+                openWeb("https://myaccount.google.com/")
+            }
+            addDivider(accountCard)
+            addRow(accountCard, "Google services", "Manage Google services", "G") {
+                openGoogleServices()
+            }
+            content.addView(accountCard)
         }
-        addDivider(accountCard)
-        addRow(accountCard, "Google services", "Manage Google services", "G") {
-            openGoogleServices()
-        }
-        content.addView(accountCard)
 
-        section("Basics")
-        val basics = card()
-        val engine = prefs.getString("engine", "google") ?: "google"
-        addRow(basics, "Search engine", engineLabel(engine), "⌕") { chooseSearchEngine() }
-        addDivider(basics)
-        val recentStyle = prefs.getString("recent_tabs_style", "stack") ?: "stack"
-        val recentStyleLabel = when (recentStyle) {
-            "grid" -> "Grid view"
-            "list" -> "List view"
-            else -> "Stack view"
+        if (selectedCategory == 1) {
+            section("Basics")
+            val basics = card()
+            val engine = prefs.getString("engine", "google") ?: "google"
+            addRow(basics, "Search engine", engineLabel(engine), "⌕") { chooseSearchEngine() }
+            addDivider(basics)
+            val recentStyle = prefs.getString("recent_tabs_style", "stack") ?: "stack"
+            val recentStyleLabel = when (recentStyle) {
+                "grid" -> "Grid view"
+                "list" -> "List view"
+                else -> "Stack view"
+            }
+            addRow(basics, "Recent tabs layout", recentStyleLabel, "▦") {
+                chooseRecentTabsLayout()
+            }
+            addDivider(basics)
+            val position = prefs.getString("address_position", "bottom") ?: "bottom"
+            addRow(basics, "Address bar", if (position == "top") "Top" else "Bottom", "↕") {
+                chooseAddressPosition()
+            }
+            addDivider(basics)
+            addRow(basics, "Privacy and security", "Clear browsing data and site information", "◈") {
+                showPrivacy()
+            }
+            addDivider(basics)
+            addRow(basics, "Safety check", "Open Android security settings", "✓") {
+                openSystemSettings(Settings.ACTION_SECURITY_SETTINGS)
+            }
+            addDivider(basics)
+            addRow(basics, "Default browser", "Choose AZKTEK as your default browser", "◎") {
+                openSystemSettings(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+            }
+            addDivider(basics)
+            addRow(basics, "Autofill and passwords", "Android autofill and password settings", "▤") {
+                openSystemSettings(Settings.ACTION_SETTINGS)
+            }
+            content.addView(basics)
         }
-        addRow(basics, "Recent tabs layout", recentStyleLabel, "▦") {
-            chooseRecentTabsLayout()
-        }
-        addDivider(basics)
-        val position = prefs.getString("address_position", "bottom") ?: "bottom"
-        addRow(basics, "Address bar", if (position == "top") "Top" else "Bottom", "↕") {
-            chooseAddressPosition()
-        }
-        addDivider(basics)
-        addRow(basics, "Privacy and security", "Clear browsing data and site information", "◈") {
-            showPrivacy()
-        }
-        addDivider(basics)
-        addRow(basics, "Safety check", "Open Android security settings", "✓") {
-            openSystemSettings(Settings.ACTION_SECURITY_SETTINGS)
-        }
-        addDivider(basics)
-        addRow(basics, "Default browser", "Choose AZKTEK as your default browser", "◎") {
-            openSystemSettings(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-        }
-        addDivider(basics)
-        addRow(basics, "Autofill and passwords", "Android autofill and password settings", "▤") {
-            openSystemSettings(Settings.ACTION_SETTINGS)
-        }
-        content.addView(basics)
 
-        section("Advanced")
-        val advanced = card()
-        val js = prefs.getBoolean("javascript_enabled", true)
-        addRow(advanced, "JavaScript", if (js) "Enabled" else "Disabled", "JS") {
-            AlertDialog.Builder(this)
-                .setTitle("JavaScript")
-                .setSingleChoiceItems(arrayOf("Enabled", "Disabled"), if (js) 0 else 1) { dialog, which ->
-                    prefs.edit().putBoolean("javascript_enabled", which == 0).apply()
-                    dialog.dismiss()
-                    render()
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
+        if (selectedCategory == 2) {
+            section("Advanced")
+            val advanced = card()
+            val js = prefs.getBoolean("javascript_enabled", true)
+            addRow(advanced, "JavaScript", if (js) "Enabled" else "Disabled", "JS") {
+                AlertDialog.Builder(this)
+                    .setTitle("JavaScript")
+                    .setSingleChoiceItems(arrayOf("Enabled", "Disabled"), if (js) 0 else 1) { dialog, which ->
+                        prefs.edit().putBoolean("javascript_enabled", which == 0).apply()
+                        dialog.dismiss()
+                        render()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            addDivider(advanced)
+            addRow(advanced, "About AZKTEK", "Version 1.0", "A") { showAbout() }
+            content.addView(advanced)
         }
-        addDivider(advanced)
-        addRow(advanced, "About AZKTEK", "Version 1.0", "A") { showAbout() }
-        content.addView(advanced)
 
         applySystemBarInsets(page)
         setContentView(page)
