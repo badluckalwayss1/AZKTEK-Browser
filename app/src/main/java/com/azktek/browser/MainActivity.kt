@@ -484,7 +484,45 @@ class MainActivity : Activity() {
             setOnClickListener { voiceSearch() }
         }, FrameLayout.LayoutParams(dp(42), -1, Gravity.END or Gravity.CENTER_VERTICAL))
         searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
-        root.addView(searchRow)
+        // Reserve a guaranteed visible home-search slot between the WebView and bottom toolbar.
+        searchRow.visibility = View.VISIBLE
+        searchRow.minimumHeight = dp(68)
+        searchRow.setPadding(dp(12), dp(5), dp(12), dp(5))
+        searchRow.isClickable = true
+        searchRow.setOnClickListener { showSearchOverlay() }
+        root.addView(searchRow, LinearLayout.LayoutParams(-1, dp(68)))
+        // Keep the animated capsule visible and floating while the home screen is attached.
+        val borderAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2400L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { animator ->
+                val f = animator.animatedValue as Float
+                val eval = android.animation.ArgbEvaluator()
+                val c1 = eval.evaluate(f, Color.rgb(255, 76, 105), Color.rgb(255, 170, 70)) as Int
+                val c2 = eval.evaluate(f, Color.rgb(151, 72, 255), Color.rgb(65, 145, 255)) as Int
+                (searchGlow.background as? GradientDrawable)?.colors = intArrayOf(c1, c2)
+            }
+        }
+        val floatingSearch = android.animation.ObjectAnimator.ofFloat(searchGlow, View.TRANSLATION_Y, 0f, -dp(3).toFloat()).apply {
+            duration = 1800L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        }
+        searchGlow.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                borderAnimator.start()
+                floatingSearch.start()
+            }
+            override fun onViewDetachedFromWindow(view: View) {
+                borderAnimator.cancel()
+                floatingSearch.cancel()
+            }
+        })
+        searchGlow.isClickable = true
+        searchGlow.setOnClickListener { showSearchOverlay() }
 
         // Yandex-style bottom toolbar: compact, light-weight line icons.
         val bottom = LinearLayout(this).apply {
