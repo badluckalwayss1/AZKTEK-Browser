@@ -1781,75 +1781,170 @@ class MainActivity : Activity() {
             if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode",
             "✦   Alice AI", "▧   Background Gallery"
         )
-        val panelView = LinearLayout(this).apply {
+        val sheetColor = Color.rgb(34, 34, 36)
+        val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(8), 0, dp(8))
-            background = rounded(Color.rgb(33, 33, 35), 18)
+            setPadding(dp(16), 0, dp(16), dp(12))
+            background = GradientDrawable().apply {
+                setColor(sheetColor)
+                cornerRadii = floatArrayOf(
+                    dp(28).toFloat(), dp(28).toFloat(),
+                    dp(28).toFloat(), dp(28).toFloat(),
+                    0f, 0f, 0f, 0f
+                )
+            }
         }
-        panelView.addView(TextView(this).apply {
+        val dialog = Dialog(this)
+        fun activateEntry(index: Int) {
+            dialog.dismiss()
+            when (index) {
+                0 -> showHistoryPage()
+                1 -> showList("Bookmarks", bookmarks)
+                2 -> openDownloads()
+                3 -> showTabs()
+                4 -> showSettings()
+                5 -> newTab()
+                7 -> openAlice()
+                8 -> showBackgroundGallery()
+                6 -> {
+                    if (!incognitoMode) {
+                        CookieManager.getInstance().removeAllCookies(null)
+                        CookieManager.getInstance().flush()
+                        CookieManager.getInstance().setAcceptCookie(false)
+                        web.settings.domStorageEnabled = false
+                        incognitoMode = true
+                        web.clearCache(true)
+                        web.clearHistory()
+                        Toast.makeText(this, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
+                    } else {
+                        CookieManager.getInstance().setAcceptCookie(true)
+                        web.settings.domStorageEnabled = true
+                        incognitoMode = false
+                        Toast.makeText(this, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+
+        sheet.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(67, 67, 70))
+        }, LinearLayout.LayoutParams(-1, dp(4)).apply {
+            width = dp(44)
+            gravity = Gravity.CENTER_HORIZONTAL
+            setMargins(0, dp(10), 0, dp(14))
+        })
+        sheet.addView(TextView(this).apply {
             text = "AZKTEK Browser"
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(12), dp(18), dp(16))
+            setPadding(dp(8), 0, dp(8), dp(14))
+        }, LinearLayout.LayoutParams(-1, dp(46)))
+        sheet.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(68, 68, 70))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            bottomMargin = dp(14)
         })
-        entries.forEachIndexed { index, label ->
-            val row = TextView(this).apply {
-                text = label
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(22), 0, dp(18), 0)
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener {
-                    menuPopup?.dismiss()
-                    when (index) {
-                        0 -> showHistoryPage()
-                        1 -> showList("Bookmarks", bookmarks)
-                        2 -> openDownloads()
-                        3 -> showTabs()
-                        4 -> showSettings()
-                        5 -> newTab()
-                        7 -> openAlice()
-                        8 -> showBackgroundGallery()
-                        6 -> {
-                            if (!incognitoMode) {
-                                CookieManager.getInstance().removeAllCookies(null)
-                                CookieManager.getInstance().flush()
-                                CookieManager.getInstance().setAcceptCookie(false)
-                                web.settings.domStorageEnabled = false
-                                incognitoMode = true
-                                web.clearCache(true)
-                                web.clearHistory()
-                                Toast.makeText(this@MainActivity, "Incognito mode enabled", Toast.LENGTH_SHORT).show()
-                            } else {
-                                CookieManager.getInstance().setAcceptCookie(true)
-                                web.settings.domStorageEnabled = true
-                                incognitoMode = false
-                                Toast.makeText(this@MainActivity, "Incognito mode disabled", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
+
+        val menuBody = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val browserRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        (0..6).toList().chunked(4).forEach { group ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
             }
-            panelView.addView(row, LinearLayout.LayoutParams(-1, dp(54)))
+            group.forEach { index ->
+                val icon = entries[index].takeWhile { !it.isWhitespace() }
+                val title = entries[index].substringAfter("   ")
+                val tile = menuEntryTile(icon, title) { activateEntry(index) }
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                    setMargins(dp(2), 0, dp(2), dp(8))
+                })
+            }
+            repeat(4 - group.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(112), 1f))
+            }
+            browserRows.addView(row)
         }
+        menuBody.addView(browserRows)
+        menuBody.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(68, 68, 70))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            setMargins(0, dp(6), 0, dp(14))
+        })
+        val specialRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+        (7..8).forEach { index ->
+            val icon = entries[index].takeWhile { !it.isWhitespace() }
+            val title = entries[index].substringAfter("   ")
+            specialRow.addView(menuEntryTile(icon, title) { activateEntry(index) },
+                LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                    setMargins(dp(2), 0, dp(2), dp(8))
+                })
+        }
+        repeat(2) {
+            specialRow.addView(View(this), LinearLayout.LayoutParams(0, dp(112), 1f))
+        }
+        menuBody.addView(specialRow)
         val scroll = ScrollView(this).apply {
-            addView(panelView)
-            background = rounded(Color.rgb(33, 33, 35), 18)
-            clipToOutline = true
+            isFillViewport = true
+            addView(menuBody)
+            clipToPadding = false
         }
-        menuPopup = PopupWindow(scroll, resources.displayMetrics.widthPixels - dp(40),
-            minOf(dp(8 + 64 + entries.size * 54), (resources.displayMetrics.heightPixels * 0.82f).toInt()), true).apply {
-            elevation = dp(12).toFloat()
-            isOutsideTouchable = true
-            setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
-            showAtLocation(root, Gravity.CENTER, 0, 0)
+        sheet.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        dialog.setContentView(sheet)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnDismissListener {
+            if (menuDialog === dialog) menuDialog = null
         }
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.55f)
+            setGravity(Gravity.BOTTOM)
+            navigationBarColor = sheetColor
+            setLayout(-1, minOf(dp(520), (this@MainActivity.resources.displayMetrics.heightPixels * 0.82f).toInt()))
+        }
+        menuDialog = dialog
     }
 
-    private var menuPopup: PopupWindow? = null
+    private fun menuEntryTile(icon: String, title: String, action: () -> Unit): View {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setOnClickListener { action() }
+        }
+        tile.addView(TextView(this).apply {
+            text = icon
+            textSize = 29f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(49, 49, 52), 22)
+        }, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
+        tile.addView(TextView(this).apply {
+            text = title
+            textSize = 13f
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setTextColor(Color.WHITE)
+            maxLines = 2
+            setPadding(dp(2), dp(7), dp(2), 0)
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        return tile
+    }
+
+    private var menuDialog: Dialog? = null
 
     private fun showHistoryPage() {
         historyPageOpen = true
