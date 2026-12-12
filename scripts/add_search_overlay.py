@@ -46,10 +46,12 @@ replacement2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParam
             override fun onViewDetachedFromWindow(view: View) { borderAnimator.cancel(); floatingSearch.cancel() }
         })'''
 
-if "searchRow.setOnClickListener { showSearchOverlay() }" not in source:
+if "val borderAnimator" not in source:
     if needle2 not in source:
-        raise SystemExit("Could not locate search row block")
+        raise SystemExit("Could not locate search row block for animated search capsule")
     source = source.replace(needle2, replacement2, 1)
+elif "searchRow.setOnClickListener { showSearchOverlay() }" not in source:
+    source = source.replace(needle2, needle2 + "\n        searchRow.setOnClickListener { showSearchOverlay() }", 1)
 
 marker = "    private fun showHome() {"
 if "private fun showSearchOverlay()" not in source:
