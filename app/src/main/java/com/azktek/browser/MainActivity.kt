@@ -2056,15 +2056,15 @@ class MainActivity : Activity() {
             .setNeutralButton("Clear") { _, _ -> if (title == "History") { history.clear(); prefs.edit().remove("history").apply() } else { bookmarks.clear(); prefs.edit().remove("bookmarks").apply() } }.show()
     }
     private fun openDownloads() {
-        val wallpaper = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = HomeWallpaper.drawable(wallpaper)
+            setBackgroundColor(Color.rgb(9, 9, 10))
         }
         val tabsBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.argb(150, 0, 0, 0))
+            background = rounded(Color.rgb(25, 25, 28), 22)
+            clipToOutline = true
         }
         fun tabIcon(glyph: String, selected: Boolean, action: () -> Unit) {
             val cell = LinearLayout(this).apply {
@@ -2087,16 +2087,18 @@ class MainActivity : Activity() {
         tabIcon("◷", false) { showHistoryPage() }
         tabIcon("↓", true) { openDownloads() }
         tabIcon("×", false) { setContentView(root); applySystemBarInsets(root) }
-        page.addView(tabsBar)
-        page.addView(View(this).apply { setBackgroundColor(Color.argb(110, 255, 255, 255)) },
-            LinearLayout.LayoutParams(-1, dp(1)))
+        page.addView(tabsBar, LinearLayout.LayoutParams(-1, dp(57)).apply {
+            setMargins(dp(12), dp(10), dp(12), dp(8))
+        })
         page.addView(TextView(this).apply {
             text = "Downloads"
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setPadding(dp(24), dp(28), dp(20), dp(22))
-            setBackgroundColor(Color.argb(110, 0, 0, 0))
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = rounded(Color.rgb(25, 25, 28), 20)
+        }, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(14), dp(4), dp(14), dp(8))
         })
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         val cursor = manager.query(DownloadManager.Query())
@@ -2128,14 +2130,14 @@ class MainActivity : Activity() {
             text = "Using $usedLabel of $totalLabel"
             textSize = 14f
             setTextColor(Color.LTGRAY)
-            setPadding(dp(24), dp(18), dp(20), dp(18))
-            setBackgroundColor(Color.argb(110, 0, 0, 0))
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            background = rounded(Color.rgb(25, 25, 28), 18)
+        }, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(14), 0, dp(14), dp(10))
         })
-        page.addView(View(this).apply { setBackgroundColor(Color.argb(110, 255, 255, 255)) },
-            LinearLayout.LayoutParams(-1, dp(1)))
         if (downloadedRows.isEmpty()) {
             val empty = FrameLayout(this).apply {
-                setBackgroundColor(Color.argb(80, 0, 0, 0))
+                setBackgroundColor(Color.TRANSPARENT)
             }
             empty.addView(TextView(this).apply {
                 text = "You’ll find your downloads here"
@@ -2151,8 +2153,9 @@ class MainActivity : Activity() {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(24), dp(12), dp(18), dp(12))
-                    setBackgroundColor(Color.argb(110, 0, 0, 0))
+                    setPadding(dp(20), dp(12), dp(18), dp(12))
+                    background = rounded(Color.rgb(25, 25, 28), 18)
+                    clipToOutline = true
                     setOnClickListener {
                         try {
                             val uri = manager.getUriForDownloadedFile(item.first)
@@ -2176,17 +2179,17 @@ class MainActivity : Activity() {
                     textSize = 12f
                     setTextColor(Color.LTGRAY)
                 })
-                list.addView(row, LinearLayout.LayoutParams(-1, dp(68)))
-                list.addView(View(this).apply { setBackgroundColor(Color.argb(80, 255, 255, 255)) },
-                    LinearLayout.LayoutParams(-1, dp(1)))
+                list.addView(row, LinearLayout.LayoutParams(-1, dp(68)).apply {
+                    setMargins(dp(14), dp(4), dp(14), dp(4))
+                })
             }
             page.addView(ScrollView(this).apply { addView(list) },
                 LinearLayout.LayoutParams(-1, 0, 1f))
         }
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = HomeWallpaper.barColor(wallpaper)
-        window.navigationBarColor = HomeWallpaper.barColor(wallpaper)
+        window.statusBarColor = Color.rgb(9, 9, 10)
+        window.navigationBarColor = Color.rgb(9, 9, 10)
     }
     private fun showSettings() {
         startActivity(Intent(this, SettingsActivity::class.java))

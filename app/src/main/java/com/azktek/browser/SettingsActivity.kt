@@ -25,9 +25,8 @@ import android.widget.Toast
 
 class SettingsActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("azktek", MODE_PRIVATE) }
-    private val wallpaperId get() = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
-    private val backgroundColor get() = HomeWallpaper.barColor(wallpaperId)
-    private val cardColor = Color.rgb(56, 56, 56)
+    private val backgroundColor = Color.rgb(9, 9, 10)
+    private val cardColor = Color.rgb(27, 27, 30)
     private val textColor = Color.rgb(238, 238, 238)
     private val mutedColor = Color.rgb(190, 190, 190)
     private var selectedCategory = 0
@@ -94,20 +93,20 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            background = HomeWallpaper.drawable(wallpaperId)
+            setBackgroundColor(backgroundColor)
         }
         recovery.addView(TextView(this).apply {
             text = "Settings could not be opened"
             textSize = 22f
             setTextColor(textColor)
-            background = rounded(Color.argb(150, 0, 0, 0), 12)
+            background = rounded(cardColor, 14)
         })
         recovery.addView(TextView(this).apply {
             text = "AZKTEK has caught a settings-screen error instead of closing.\n\n$message"
             textSize = 14f
             setTextColor(mutedColor)
             setPadding(0, dp(12), 0, dp(20))
-            background = rounded(Color.argb(150, 0, 0, 0), 12)
+            background = rounded(cardColor, 14)
         })
         recovery.addView(TextView(this).apply {
             text = "Back to browser"
@@ -125,13 +124,13 @@ class SettingsActivity : Activity() {
     private fun render() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = HomeWallpaper.drawable(wallpaperId)
+            setBackgroundColor(backgroundColor)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(8), dp(16), dp(8))
-            setBackgroundColor(Color.argb(145, 0, 0, 0))
+            setBackgroundColor(backgroundColor)
         }
         header.addView(TextView(this).apply {
             text = "‹"
@@ -175,7 +174,7 @@ class SettingsActivity : Activity() {
         val tabsScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             setPadding(dp(12), 0, dp(12), 0)
-            setBackgroundColor(Color.argb(125, 0, 0, 0))
+            setBackgroundColor(backgroundColor)
             addView(tabs)
         }
         categories.forEachIndexed { index, label ->
@@ -294,7 +293,7 @@ class SettingsActivity : Activity() {
             text = label
             textSize = 15f
             setTextColor(textColor)
-            background = rounded(Color.argb(120, 0, 0, 0), 10)
+            background = rounded(cardColor, 12)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             val params = LinearLayout.LayoutParams(-2, -2).apply {
                 topMargin = dp(14)
