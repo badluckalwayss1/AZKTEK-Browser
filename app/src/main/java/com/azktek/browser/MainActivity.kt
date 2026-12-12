@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private val tabs = mutableListOf<String>()
     private val tabPreviews = mutableListOf<Bitmap?>()
     private var currentTab = 0
+    private var tabSearchQuery = ""
     private val VOICE = 401
     private val INITIAL_PERMISSIONS = 402
 
@@ -874,46 +875,103 @@ class MainActivity : Activity() {
 
     private fun showTabs() {
         captureTabScreenshot()
+        val tabsBackground = Color.rgb(244, 244, 249)
+        val cardBackground = Color.rgb(255, 255, 255)
+        val primaryText = Color.rgb(30, 30, 36)
         val tabScreen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(18, 18, 20))
+            setBackgroundColor(tabsBackground)
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(7), dp(10), dp(7))
-            setBackgroundColor(Color.rgb(27, 27, 29))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setBackgroundColor(Color.rgb(247, 247, 251))
         }
-        header.addView(TextView(this).apply {
-            text = if (activeWorkspace == "All Tabs") "${tabs.size} Tabs  ▾" else "$activeWorkspace  ▾"
-            textSize = 18f
-            setTextColor(Color.WHITE)
+        fun headerAction(glyph: String, description: String, action: () -> Unit) =
+            TextView(this).apply {
+                text = glyph
+                contentDescription = description
+                textSize = 25f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(75, 78, 91))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }
+        header.addView(headerAction("‹", "Return to current tab") {
+            selectTab(currentTab)
+        }, LinearLayout.LayoutParams(dp(42), dp(48)))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), 0, dp(12), 0)
+            setPadding(dp(4), 0, 0, 0)
             setOnClickListener { showWorkspacePicker() }
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        header.addView(button("⋮") { showMenu() })
-        header.addView(button("×") {
-            AlertDialog.Builder(this).setTitle("Close all tabs?")
-                .setMessage("This will close all open tabs.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Close all") { _, _ ->
-                    tabs.clear()
-                    tabPreviews.clear()
-                    tabs.add("")
-                    tabPreviews.add(null)
-                    currentTab = 0
-                    activeWorkspace = "All Tabs"
-                    setContentView(root)
-                    showHome()
-                }.show()
+        }
+        heading.addView(TextView(this).apply {
+            text = "Tabs"
+            textSize = 19f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(primaryText)
         })
+        heading.addView(TextView(this).apply {
+            text = "$activeWorkspace · ${tabs.size} open"
+            textSize = 12f
+            setTextColor(Color.rgb(111, 113, 126))
+        })
+        header.addView(heading, LinearLayout.LayoutParams(0, dp(48), 1f))
+        header.addView(headerAction("⌕", "Search tabs") {
+            val search = EditText(this).apply {
+                hint = "Search open tabs"
+                setSingleLine(true)
+                setTextColor(primaryText)
+                setHintTextColor(Color.rgb(130, 132, 143))
+                setText(tabSearchQuery)
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Search tabs")
+                .setView(search)
+                .setNegativeButton("Close", null)
+                .setNeutralButton("Clear") { _, _ ->
+                    tabSearchQuery = ""
+                    showTabs()
+                }
+                .setPositiveButton("Search") { _, _ ->
+                    tabSearchQuery = search.text.toString().trim()
+                    showTabs()
+                }
+                .show()
+        }, LinearLayout.LayoutParams(dp(44), dp(48)))
+        header.addView(headerAction("⋮", "Tab options") {
+            AlertDialog.Builder(this)
+                .setItems(arrayOf("Close all tabs", "Choose workspace")) { _, which ->
+                    if (which == 0) {
+                        AlertDialog.Builder(this).setTitle("Close all tabs?")
+                            .setMessage("This will close all open tabs.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Close all") { _, _ ->
+                                tabs.clear()
+                                tabPreviews.clear()
+                                tabs.add("")
+                                tabPreviews.add(null)
+                                currentTab = 0
+                                activeWorkspace = "All Tabs"
+                                tabSearchQuery = ""
+                                setContentView(root)
+                                showHome()
+                            }.show()
+                    } else {
+                        showWorkspacePicker()
+                    }
+                }.show()
+        }, LinearLayout.LayoutParams(dp(40), dp(48)))
         tabScreen.addView(header)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
+            setBackgroundColor(tabsBackground)
         }
         val gridMode = (prefs.getString("recent_tabs_style", "stack") ?: "stack") == "grid"
         val list: ViewGroup = if (gridMode) {
@@ -925,64 +983,104 @@ class MainActivity : Activity() {
         } else {
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(12), dp(14), dp(12), dp(20))
+                setPadding(dp(14), dp(18), dp(14), dp(24))
             }
         }
 
-        tabs.forEachIndexed { index, url ->
+        val visibleTabs = tabs.mapIndexed { index, url -> index to url }.filter { (_, url) ->
+            tabSearchQuery.isBlank() || url.contains(tabSearchQuery, ignoreCase = true) ||
+                (url.isBlank() && "AZKTEK Start Page".contains(tabSearchQuery, ignoreCase = true))
+        }
+        if (visibleTabs.isEmpty()) {
+            val emptyParams: ViewGroup.LayoutParams = if (gridMode) {
+                GridLayout.LayoutParams().apply {
+                    width = -1
+                    height = dp(160)
+                    columnSpec = GridLayout.spec(0, 2)
+                }
+            } else {
+                LinearLayout.LayoutParams(-1, dp(180))
+            }
+            list.addView(TextView(this).apply {
+                text = "No matching tabs"
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(111, 113, 126))
+            }, emptyParams)
+        }
+        visibleTabs.forEachIndexed { visibleIndex, (index, url) ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = rounded(Color.rgb(43, 43, 47), 19)
+                background = rounded(cardBackground, 22).apply {
+                    if (index == currentTab) {
+                        setStroke(dp(2), Color.rgb(220, 188, 112))
+                    } else {
+                        setStroke(dp(1), Color.rgb(229, 229, 236))
+                    }
+                }
                 clipToOutline = true
-                elevation = dp(5).toFloat()
+                elevation = dp(if (index == currentTab) 7 else 4).toFloat()
                 setOnClickListener { selectTab(index) }
             }
 
             val titleBar = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, dp(5), 0)
-                setBackgroundColor(Color.rgb(43, 43, 47))
+                setPadding(dp(12), 0, dp(7), 0)
+                setBackgroundColor(cardBackground)
             }
             val host = if (url.isBlank()) "AZKTEK Start Page" else
                 url.removePrefix("https://").removePrefix("http://").substringBefore("/").ifBlank { url }.take(38)
+            val siteMark = TextView(this).apply {
+                text = if (url.isBlank()) "A" else host.firstOrNull()?.uppercaseChar()?.toString() ?: "W"
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(78, 85, 117))
+                background = rounded(Color.rgb(235, 237, 247), 12)
+            }
+            titleBar.addView(siteMark, LinearLayout.LayoutParams(dp(27), dp(27)))
             titleBar.addView(TextView(this).apply {
-                text = if (index == currentTab) "◆  $host" else "◇  $host"
+                text = host
                 textSize = 14f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(if (index == currentTab) gold else Color.WHITE)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(primaryText)
                 gravity = Gravity.CENTER_VERTICAL
-            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+                setPadding(dp(10), 0, dp(4), 0)
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
             titleBar.addView(TextView(this).apply {
                 text = "×"
-                textSize = 23f
+                textSize = 18f
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(Color.rgb(81, 83, 94))
+                background = rounded(Color.rgb(231, 232, 238), 20)
+                contentDescription = "Close $host"
                 setOnClickListener { closeTab(index) }
-            }, LinearLayout.LayoutParams(dp(38), dp(38)))
+            }, LinearLayout.LayoutParams(dp(30), dp(30)))
             card.addView(titleBar)
 
             val preview = FrameLayout(this).apply {
-                setBackgroundColor(Color.rgb(19, 19, 21))
+                setBackgroundColor(Color.rgb(250, 250, 252))
             }
             val previewImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(Color.rgb(19, 19, 21))
+                setBackgroundColor(Color.rgb(250, 250, 252))
                 setImageBitmap(tabPreviews.getOrNull(index))
                 contentDescription = "Live page screenshot for $host"
             }
+            val previewHeight = if (gridMode) dp(122) else dp(214)
+            preview.addView(previewImage, FrameLayout.LayoutParams(-1, previewHeight))
             if (tabPreviews.getOrNull(index) == null) {
                 preview.addView(TextView(this).apply {
-                    text = if (url.isBlank()) "Loading page preview…" else "Open tab to capture page preview"
-                    textSize = 13f
+                    text = if (url.isBlank()) "AZKTEK Start Page" else host
+                    textSize = 14f
                     gravity = Gravity.CENTER
-                    setTextColor(Color.LTGRAY)
+                    setTextColor(Color.rgb(137, 139, 151))
                     setPadding(dp(12), dp(8), dp(12), dp(8))
                 }, FrameLayout.LayoutParams(-1, -1))
             }
-            val previewHeight = if (gridMode) dp(122) else dp(94)
-            preview.addView(previewImage, FrameLayout.LayoutParams(-1, previewHeight))
             card.addView(preview, LinearLayout.LayoutParams(-1, previewHeight))
             if (gridMode) {
                 val params = GridLayout.LayoutParams().apply {
@@ -993,8 +1091,8 @@ class MainActivity : Activity() {
                 }
                 list.addView(card, params)
             } else {
-                val params = LinearLayout.LayoutParams(-1, dp(132))
-                params.bottomMargin = -dp(35)
+                val params = LinearLayout.LayoutParams(-1, dp(262))
+                params.bottomMargin = if (visibleIndex == visibleTabs.lastIndex) dp(12) else -dp(34)
                 list.addView(card, params)
             }
         }
@@ -1004,7 +1102,7 @@ class MainActivity : Activity() {
 
         val shortcuts = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            setBackgroundColor(Color.rgb(18, 18, 20))
+            setBackgroundColor(tabsBackground)
         }
         val shortcutRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1015,8 +1113,8 @@ class MainActivity : Activity() {
             val chip = TextView(this).apply {
                 text = "☆  " + saved.removePrefix("https://").removePrefix("http://").take(18)
                 textSize = 12f
-                setTextColor(Color.WHITE)
-                background = rounded(Color.rgb(43, 43, 47), 24)
+                setTextColor(primaryText)
+                background = rounded(cardBackground, 24)
                 setPadding(dp(13), dp(9), dp(13), dp(9))
                 setOnClickListener { navigate(saved); setContentView(root) }
             }
@@ -1031,7 +1129,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(4), dp(5), dp(4))
-            setBackgroundColor(Color.rgb(39, 39, 41))
+            setBackgroundColor(Color.rgb(247, 247, 251))
         }
         fun recentNavIcon(glyph: String, label: String, action: () -> Unit) =
             TextView(this).apply {
@@ -1039,7 +1137,7 @@ class MainActivity : Activity() {
                 contentDescription = label
                 textSize = 29f
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(Color.rgb(78, 80, 94))
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener { action() }
             }
