@@ -623,7 +623,46 @@ class MainActivity : Activity() {
       svg{width:48px;height:48px}
       .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}
+      .azktek-weather{width:max-content;max-width:100%;margin:2px auto 38px;padding:13px 24px;border-radius:40px;background:rgba(92,92,98,.38);border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;gap:11px;color:#d7d7dc;font-size:16px;letter-spacing:.1px;white-space:nowrap;text-decoration:none}
+      .azktek-weather .weather-icon{font-size:23px;color:#d7d7dc;line-height:1}
+      .azktek-weather #azktek-temp{font-variant-numeric:tabular-nums}
       </style>
+      <a class="azktek-weather" id="azktek-weather" href="https://www.google.com/search?q=weather+in+Brahmanbaria" aria-label="Current weather in Brahmanbaria">
+        <span class="weather-icon" id="azktek-weather-icon" aria-hidden="true">☾</span>
+        <span id="azktek-temp">--°</span><span>,</span><span id="azktek-location">Brahmanbaria</span>
+      </a>
+      <script>
+      (function(){
+        var temp=document.getElementById('azktek-temp');
+        var icon=document.getElementById('azktek-weather-icon');
+        var location=document.getElementById('azktek-location');
+        if(!temp||!icon||!location)return;
+        function refreshAztekWeather(){
+          fetch('https://api.open-meteo.com/v1/forecast?latitude=23.96&longitude=91.11&current=temperature_2m,weather_code,is_day&timezone=Asia%2FDhaka',{cache:'no-store'})
+            .then(function(response){
+              if(!response.ok)throw new Error('Weather service returned '+response.status);
+              return response.json();
+            })
+            .then(function(data){
+              var current=data&&data.current;
+              if(!current||typeof current.temperature_2m!=='number')throw new Error('Weather response was incomplete');
+              temp.textContent=Math.round(current.temperature_2m)+'°';
+              var code=Number(current.weather_code);
+              var isDay=Number(current.is_day)===1;
+              icon.textContent=code===0?(isDay?'☀':'☾'):
+                (code<=3||code===45||code===48?'☁':
+                (code>=95?'ϟ':(code>=71&&code<=86?'❄':'☂')));
+              location.textContent='Brahmanbaria';
+            })
+            .catch(function(){
+              temp.textContent='--°';
+              location.textContent='Brahmanbaria · offline';
+            });
+        }
+        refreshAztekWeather();
+        window.setInterval(refreshAztekWeather,1800000);
+      })();
+      </script>
       <div class="grid">
         <a class="item" href="https://alice.yandex.ru/"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#8B5CF6" d="M24 3 29 17 44 24 29 30 24 45 18 30 4 24 18 17Z"/><circle cx="24" cy="24" r="5" fill="#fff"/></svg></div><div class="label">Alice AI</div></a>
         <a class="item" href="https://www.google.com"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.2 11.4-8.2z"/></svg></div><div class="label">Google</div></a>
