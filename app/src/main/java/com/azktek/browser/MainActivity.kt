@@ -915,9 +915,18 @@ class MainActivity : Activity() {
             isFillViewport = true
             clipToPadding = false
         }
-        val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(14), dp(12), dp(20))
+        val gridMode = (prefs.getString("recent_tabs_style", "stack") ?: "stack") == "grid"
+        val list: ViewGroup = if (gridMode) {
+            GridLayout(this).apply {
+                columnCount = 2
+                setPadding(dp(8), dp(12), dp(8), dp(18))
+                useDefaultMargins = false
+            }
+        } else {
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(14), dp(12), dp(20))
+            }
         }
 
         tabs.forEachIndexed { index, url ->
@@ -972,11 +981,22 @@ class MainActivity : Activity() {
                     setPadding(dp(12), dp(8), dp(12), dp(8))
                 }, FrameLayout.LayoutParams(-1, -1))
             }
-            preview.addView(previewImage, FrameLayout.LayoutParams(-1, dp(94)))
-            card.addView(preview, LinearLayout.LayoutParams(-1, dp(94)))
-            val params = LinearLayout.LayoutParams(-1, dp(132))
-            params.bottomMargin = -dp(35)
-            list.addView(card, params)
+            val previewHeight = if (gridMode) dp(122) else dp(94)
+            preview.addView(previewImage, FrameLayout.LayoutParams(-1, previewHeight))
+            card.addView(preview, LinearLayout.LayoutParams(-1, previewHeight))
+            if (gridMode) {
+                val params = GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = dp(166)
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    setMargins(dp(5), dp(5), dp(5), dp(5))
+                }
+                list.addView(card, params)
+            } else {
+                val params = LinearLayout.LayoutParams(-1, dp(132))
+                params.bottomMargin = -dp(35)
+                list.addView(card, params)
+            }
         }
 
         scroll.addView(list)
