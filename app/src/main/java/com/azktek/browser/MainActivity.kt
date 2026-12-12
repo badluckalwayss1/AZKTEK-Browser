@@ -11,6 +11,7 @@ import android.net.Uri
 import android.speech.RecognizerIntent
 import android.view.*
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.webkit.*
 import android.widget.*
 import android.graphics.Typeface
@@ -29,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var searchRow: LinearLayout
     private val prefs by lazy { getSharedPreferences("azktek", MODE_PRIVATE) }
     private val history = mutableListOf<String>()
+    private val searchQueries = mutableListOf<String>()
     private val bookmarks = mutableListOf<String>()
     private var home = true
     private var incognitoMode = false
@@ -52,6 +54,7 @@ class MainActivity : Activity() {
             window.isNavigationBarContrastEnforced = false
         }
         history.addAll(prefs.getStringSet("history", emptySet()) ?: emptySet())
+        searchQueries.addAll(prefs.getStringSet("search_queries", emptySet()) ?: emptySet())
         bookmarks.addAll(prefs.getStringSet("bookmarks", emptySet()) ?: emptySet())
         tabs.add("")
         tabPreviews.add(null)
@@ -462,11 +465,9 @@ class MainActivity : Activity() {
                 cornerRadius = dp(40).toFloat()
             }
             setPadding(dp(48), 0, dp(48), 0)
-            setOnEditorActionListener { _, action, _ ->
-                if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
-                    navigate(text.toString()); true
-                } else false
-            }
+            isFocusable = false
+            isFocusableInTouchMode = false
+            setOnClickListener { showSearchOverlay() }
         }
         searchGlow.addView(address, FrameLayout.LayoutParams(-1, -1))
         searchGlow.addView(TextView(this).apply {
@@ -484,6 +485,8 @@ class MainActivity : Activity() {
             setOnClickListener { voiceSearch() }
         }, FrameLayout.LayoutParams(dp(42), -1, Gravity.END or Gravity.CENTER_VERTICAL))
         searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
+        searchGlow.isClickable = true
+        searchGlow.setOnClickListener { showSearchOverlay() }
         root.addView(searchRow)
 
         // Yandex-style bottom toolbar: compact, light-weight line icons.
@@ -669,6 +672,142 @@ class MainActivity : Activity() {
         web.loadDataWithBaseURL("https://www.google.com/", homeHtml(), "text/html", "UTF-8", null)
         status.text = "Ready"
     }
+
+    private fun showSearchOverlay() {
+        val dialog = Dialog(this)
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(8))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(38, 38, 40))
+                cornerRadii = floatArrayOf(dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), 0f, 0f, 0f, 0f)
+            }
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(52)
+            setPadding(dp(4), 0, dp(4), 0)
+        }
+        header.addView(TextView(this).apply {
+            text = "◷"; textSize = 24f; gravity = Gravity.CENTER
+            setTextColor(Color.LTGRAY)
+        }, LinearLayout.LayoutParams(dp(42), dp(48)))
+        header.addView(TextView(this).apply {
+            text = "Search history"; textSize = 16f
+            setTextColor(Color.rgb(205, 205, 210)); gravity = Gravity.CENTER_VERTICAL
+        }, LinearLayout.LayoutParams(0, -1, 1f))
+        header.addView(TextView(this).apply {
+            text = "›"; textSize = 30f; gravity = Gravity.CENTER
+            setTextColor(Color.LTGRAY)
+        }, LinearLayout.LayoutParams(dp(32), dp(48)))
+        sheet.addView(header)
+
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply { addView(list) }
+        sheet.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        fun renderRows() {
+            list.removeAllViews()
+            val items = searchQueries.toList().take(8)
+            if (items.isEmpty()) {
+                list.addView(TextView(this).apply {
+                    text = "Your recent searches will appear here"
+                    textSize = 14f; setTextColor(Color.GRAY)
+                    setPadding(dp(42), dp(14), dp(8), dp(18))
+                })
+            }
+            items.forEach { query ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(56)
+                }
+                row.addView(TextView(this).apply {
+                    text = "◷"; textSize = 22f; gravity = Gravity.CENTER
+                    setTextColor(Color.GRAY)
+                }, LinearLayout.LayoutParams(dp(40), dp(52)))
+                row.addView(TextView(this).apply {
+                    text = query; textSize = 16f; setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER_VERTICAL; maxLines = 2
+                    setPadding(dp(8), 0, dp(8), 0)
+                    setOnClickListener { dialog.dismiss(); navigate(query) }
+                }, LinearLayout.LayoutParams(0, -1, 1f))
+                row.addView(TextView(this).apply {
+                    text = "×"; textSize = 28f; gravity = Gravity.CENTER
+                    setTextColor(Color.GRAY)
+                    setOnClickListener {
+                        searchQueries.remove(query)
+                        prefs.edit().putStringSet("search_queries", searchQueries.toSet()).apply()
+                        renderRows()
+                    }
+                }, LinearLayout.LayoutParams(dp(40), dp(52)))
+                list.addView(row)
+            }
+        }
+        renderRows()
+
+        val inputRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(48, 48, 50))
+                cornerRadius = dp(32).toFloat()
+                setStroke(dp(1), Color.rgb(78, 78, 82))
+            }
+        }
+        inputRow.addView(TextView(this).apply {
+            text = "+"; textSize = 34f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setOnClickListener { dialog.dismiss(); newTab() }
+        }, LinearLayout.LayoutParams(dp(48), dp(54)))
+        val field = EditText(this).apply {
+            hint = "Search or enter a website address"
+            setHintTextColor(Color.rgb(155, 155, 160))
+            setTextColor(Color.WHITE); textSize = 16f
+            setSingleLine(true); imeOptions = EditorInfo.IME_ACTION_GO
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            background = null; setPadding(dp(4), 0, dp(4), 0)
+            setOnEditorActionListener { _, action, _ ->
+                if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) {
+                    val q = text.toString().trim()
+                    if (q.isNotEmpty()) {
+                        searchQueries.remove(q); searchQueries.add(0, q)
+                        while (searchQueries.size > 30) searchQueries.removeAt(searchQueries.lastIndex)
+                        prefs.edit().putStringSet("search_queries", searchQueries.toSet()).apply()
+                        dialog.dismiss(); navigate(q)
+                    }
+                    true
+                } else false
+            }
+        }
+        inputRow.addView(field, LinearLayout.LayoutParams(0, dp(54), 1f))
+        inputRow.addView(TextView(this).apply {
+            text = "🎙"; textSize = 22f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); setOnClickListener { voiceSearch() }
+        }, LinearLayout.LayoutParams(dp(48), dp(54)))
+        sheet.addView(inputRow)
+
+        dialog.setContentView(sheet)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setDimAmount(0.62f)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setGravity(Gravity.BOTTOM)
+            setLayout(-1, (resources.displayMetrics.heightPixels * 0.62f).toInt())
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
+        dialog.setOnShowListener {
+            field.requestFocus()
+            field.postDelayed({
+                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                    .showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+            }, 180)
+        }
+        dialog.show()
+        dialog.window?.setLayout(-1, (resources.displayMetrics.heightPixels * 0.62f).toInt())
+    }
+
     private fun navigate(raw: String) {
         val s = raw.trim()
         if (s.isEmpty()) return
