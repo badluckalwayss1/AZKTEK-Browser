@@ -616,11 +616,12 @@ class MainActivity : Activity() {
       <html><meta name="viewport" content="width=device-width,initial-scale=1">
       <style>
       *{box-sizing:border-box}
-      html,body{width:100%;min-height:100%;background:transparent!important} body{margin:0;background:transparent!important;color:#f5f5f5;font-family:Arial,sans-serif;padding:18px 16px 30px}
+      html,body{width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;background:transparent!important} body{margin:0;background:transparent!important;color:#f5f5f5;font-family:Arial,sans-serif;padding:18px 16px 30px;-webkit-overflow-scrolling:touch}
       .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 10px;margin:20px 0 28px}
       .item{text-align:center;color:#c9c9ce;text-decoration:none;font-size:12px;min-width:0}
       .tile{height:68px;width:68px;max-width:100%;margin:0 auto 8px;border-radius:22px;background:#252529;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px #0008}
       svg{width:48px;height:48px}
+      .brand-mark{font-size:31px;font-weight:700;line-height:1}
       .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .glow{height:75px;margin-top:100px;background:radial-gradient(ellipse at center,#5b245f66,transparent 70%);filter:blur(16px)}
       .azktek-weather{width:max-content;max-width:100%;margin:2px auto 38px;padding:13px 24px;border-radius:40px;background:rgba(92,92,98,.38);border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;gap:11px;color:#d7d7dc;font-size:16px;letter-spacing:.1px;white-space:nowrap;text-decoration:none}
@@ -673,6 +674,14 @@ class MainActivity : Activity() {
         <a class="item" href="https://chatgpt.com"><div class="tile"><svg viewBox="0 0 48 48" fill="none" stroke="#eee" stroke-width="3.2" stroke-linecap="round"><path d="M24 7a9 9 0 0 1 8.5 6 9 9 0 0 1 7.8 12.5 9 9 0 0 1-4.5 11.7A9 9 0 0 1 24 43a9 9 0 0 1-8.5-6 9 9 0 0 1-7.8-12.5A9 9 0 0 1 12.2 12 9 9 0 0 1 24 7Z"/></svg></div><div class="label">ChatGPT</div></a>
         <a class="item" href="https://mail.google.com"><div class="tile"><svg viewBox="0 0 48 48"><rect x="5" y="10" width="38" height="28" rx="5" fill="#fff"/><path d="M7 14 24 27 41 14" fill="none" stroke="#EA4335" stroke-width="5"/></svg></div><div class="label">Gmail</div></a>
         <a class="item" href="https://maps.google.com"><div class="tile"><svg viewBox="0 0 48 48"><path fill="#34A853" d="M24 4c-9 0-16 7-16 16 0 11 16 25 16 25s16-14 16-25C40 11 33 4 24 4z"/><circle cx="24" cy="20" r="7" fill="#fff"/></svg></div><div class="label">Maps</div></a>
+        <a class="item" href="https://www.amazon.com"><div class="tile" style="background:#232f3e"><span class="brand-mark" style="color:#ff9900">a</span></div><div class="label">Amazon</div></a>
+        <a class="item" href="https://www.instagram.com"><div class="tile" style="background:linear-gradient(135deg,#7b39b6,#e1306c,#f77737)"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3"><rect x="8" y="8" width="32" height="32" rx="9"/><circle cx="24" cy="24" r="8"/><circle cx="34" cy="14" r="1.5" fill="#fff" stroke="none"/></svg></div><div class="label">Instagram</div></a>
+        <a class="item" href="https://www.booking.com"><div class="tile" style="background:#003b95"><span class="brand-mark" style="color:#fff">B</span></div><div class="label">Booking.com</div></a>
+        <a class="item" href="https://x.com"><div class="tile" style="background:#000"><span class="brand-mark" style="color:#fff">𝕏</span></div><div class="label">X</div></a>
+        <a class="item" href="https://yandex.com"><div class="tile" style="background:#fff"><span class="brand-mark" style="color:#fc3f1d">Я</span></div><div class="label">Yandex</div></a>
+        <a class="item" href="https://www.reddit.com"><div class="tile" style="background:#ff4500"><span class="brand-mark" style="color:#fff">r</span></div><div class="label">Reddit</div></a>
+        <a class="item" href="https://open.spotify.com"><div class="tile" style="background:#1db954;border-radius:50%"><svg viewBox="0 0 48 48" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"><path d="M11 18c9-3 19-2 27 3M13 25c7-2 15-1 22 3M15 32c6-1 11 0 16 3"/></svg></div><div class="label">Spotify</div></a>
+        <a class="item" href="https://www.pinterest.com"><div class="tile" style="background:#e60023"><span class="brand-mark" style="color:#fff">P</span></div><div class="label">Pinterest</div></a>
       </div>
       <div class="glow"></div>
       </html>
