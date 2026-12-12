@@ -2250,6 +2250,23 @@ class MainActivity : Activity() {
                 )
             }
         }
+        val downloadDirectory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        downloadDirectory.listFiles()
+            ?.filter { it.isFile && !it.name.endsWith(".part") }
+            ?.forEach { file ->
+                downloadedItems.add(
+                    DownloadEntry(
+                        id = -1L,
+                        title = file.name,
+                        size = file.length(),
+                        mimeType = java.net.URLConnection.guessContentTypeFromName(file.name),
+                        status = DownloadManager.STATUS_SUCCESSFUL,
+                        modifiedAt = file.lastModified(),
+                        source = null,
+                        localFile = file
+                    )
+                )
+            }
 
         if (downloadsSystemUiVisibility == null) {
             downloadsSystemUiVisibility = window.decorView.systemUiVisibility
@@ -2366,6 +2383,14 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "This download is not complete yet", Toast.LENGTH_SHORT).show()
                 return
             }
+            item.localFile?.let { file ->
+                restoreDownloadsSystemBars()
+                home = false
+                web.loadUrl(Uri.fromFile(file).toString())
+                setContentView(root)
+                applySystemBarInsets(root)
+                return
+            }
             try {
                 val uri = manager.getUriForDownloadedFile(item.id)
                 if (uri == null) {
@@ -2383,6 +2408,10 @@ class MainActivity : Activity() {
         }
 
         fun shareItem(item: DownloadEntry) {
+            if (item.localFile != null) {
+                Toast.makeText(this, "Sharing this download is not available", Toast.LENGTH_SHORT).show()
+                return
+            }
             val uri = manager.getUriForDownloadedFile(item.id)
             if (uri == null || item.status != DownloadManager.STATUS_SUCCESSFUL) {
                 Toast.makeText(this, "This download is not ready to share", Toast.LENGTH_SHORT).show()
@@ -2402,7 +2431,7 @@ class MainActivity : Activity() {
         fun showItemMenu(item: DownloadEntry, anchor: View) {
             val popup = PopupMenu(this, anchor)
             popup.menu.add(Menu.NONE, 1, 1, "Open")
-            popup.menu.add(Menu.NONE, 2, 2, "Share")
+            if (item.localFile == null) popup.menu.add(Menu.NONE, 2, 2, "Share")
             popup.menu.add(Menu.NONE, 3, 3, "Remove")
             popup.setOnMenuItemClickListener { selected ->
                 when (selected.itemId) {
@@ -2413,7 +2442,10 @@ class MainActivity : Activity() {
                         .setMessage(item.title)
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Remove") { _, _ ->
-                            manager.remove(item.id)
+                            val removed = item.localFile?.delete() ?: (manager.remove(item.id) > 0L)
+                            if (!removed) {
+                                Toast.makeText(this, "Couldn't remove this download", Toast.LENGTH_SHORT).show()
+                            }
                             openDownloads()
                         }
                         .show()
@@ -2573,7 +2605,8 @@ class MainActivity : Activity() {
         val mimeType: String?,
         val status: Int,
         val modifiedAt: Long,
-        val source: String?
+        val source: String?,
+        val localFile: java.io.File? = null
     )
 
     private fun restoreDownloadsSystemBars() {

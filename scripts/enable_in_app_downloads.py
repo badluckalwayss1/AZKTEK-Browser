@@ -103,6 +103,11 @@ if old in s:
 elif "startInAppDownload(url, userAgent, contentDisposition, mime)" not in s:
     raise SystemExit("Could not find a recognized download listener; no source changes made.")
 
+if "private fun restoreDownloadsSystemBars()" in s:
+    p.write_text(s, encoding="utf-8")
+    print("Enabled in-app downloads while preserving the shared Downloads page.")
+    raise SystemExit(0)
+
 start = s.index("    private fun openDownloads() {")
 end = s.index("    private fun showSettings() {", start)
 method = '''    private fun openDownloads() {
