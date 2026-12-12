@@ -875,19 +875,41 @@ class MainActivity : Activity() {
 
     private fun showTabs() {
         captureTabScreenshot()
-        val tabsBackground = Color.rgb(244, 244, 249)
         val cardBackground = Color.rgb(255, 255, 255)
         val primaryText = Color.rgb(30, 30, 36)
+        val tabAccents = intArrayOf(
+            Color.rgb(255, 126, 86),
+            Color.rgb(66, 153, 225),
+            Color.rgb(150, 103, 232),
+            Color.rgb(38, 174, 145),
+            Color.rgb(225, 84, 139),
+            Color.rgb(226, 163, 57)
+        )
+        fun blend(color: Int, tint: Int, amount: Float): Int = Color.rgb(
+            (Color.red(color) * (1f - amount) + Color.red(tint) * amount).toInt(),
+            (Color.green(color) * (1f - amount) + Color.green(tint) * amount).toInt(),
+            (Color.blue(color) * (1f - amount) + Color.blue(tint) * amount).toInt()
+        )
         val tabScreen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(tabsBackground)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    Color.rgb(44, 58, 123),
+                    Color.rgb(87, 52, 126),
+                    Color.rgb(31, 102, 120)
+                )
+            )
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            setBackgroundColor(Color.rgb(247, 247, 251))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(43, 55, 116), Color.rgb(76, 48, 112))
+            )
         }
         fun headerAction(glyph: String, description: String, action: () -> Unit) =
             TextView(this).apply {
@@ -895,7 +917,7 @@ class MainActivity : Activity() {
                 contentDescription = description
                 textSize = 25f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(75, 78, 91))
+                setTextColor(Color.WHITE)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { action() }
@@ -913,12 +935,12 @@ class MainActivity : Activity() {
             text = "Tabs"
             textSize = 19f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(primaryText)
+            setTextColor(Color.WHITE)
         })
         heading.addView(TextView(this).apply {
             text = "$activeWorkspace · ${tabs.size} open"
             textSize = 12f
-            setTextColor(Color.rgb(111, 113, 126))
+            setTextColor(Color.rgb(219, 218, 241))
         })
         header.addView(heading, LinearLayout.LayoutParams(0, dp(48), 1f))
         header.addView(headerAction("⌕", "Search tabs") {
@@ -971,7 +993,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setBackgroundColor(tabsBackground)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         val gridMode = (prefs.getString("recent_tabs_style", "stack") ?: "stack") == "grid"
         val list: ViewGroup = if (gridMode) {
@@ -1005,17 +1027,18 @@ class MainActivity : Activity() {
                 text = "No matching tabs"
                 textSize = 15f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(111, 113, 126))
+                setTextColor(Color.rgb(232, 229, 248))
             }, emptyParams)
         }
         visibleTabs.forEachIndexed { visibleIndex, (index, url) ->
+            val accent = tabAccents[index % tabAccents.size]
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = rounded(cardBackground, 22).apply {
                     if (index == currentTab) {
-                        setStroke(dp(2), Color.rgb(220, 188, 112))
+                        setStroke(dp(3), accent)
                     } else {
-                        setStroke(dp(1), Color.rgb(229, 229, 236))
+                        setStroke(dp(1), blend(accent, cardBackground, 0.45f))
                     }
                 }
                 clipToOutline = true
@@ -1027,7 +1050,13 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), 0, dp(7), 0)
-                setBackgroundColor(cardBackground)
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(
+                        blend(accent, cardBackground, 0.24f),
+                        blend(accent, cardBackground, 0.43f)
+                    )
+                )
             }
             val host = if (url.isBlank()) "AZKTEK Start Page" else
                 url.removePrefix("https://").removePrefix("http://").substringBefore("/").ifBlank { url }.take(38)
@@ -1036,8 +1065,8 @@ class MainActivity : Activity() {
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(78, 85, 117))
-                background = rounded(Color.rgb(235, 237, 247), 12)
+                setTextColor(Color.WHITE)
+                background = rounded(accent, 12)
             }
             titleBar.addView(siteMark, LinearLayout.LayoutParams(dp(27), dp(27)))
             titleBar.addView(TextView(this).apply {
@@ -1054,8 +1083,8 @@ class MainActivity : Activity() {
                 text = "×"
                 textSize = 18f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(81, 83, 94))
-                background = rounded(Color.rgb(231, 232, 238), 20)
+                setTextColor(Color.rgb(58, 59, 72))
+                background = rounded(blend(accent, cardBackground, 0.70f), 20)
                 contentDescription = "Close $host"
                 setOnClickListener { closeTab(index) }
             }, LinearLayout.LayoutParams(dp(30), dp(30)))
@@ -1102,19 +1131,20 @@ class MainActivity : Activity() {
 
         val shortcuts = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            setBackgroundColor(tabsBackground)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         val shortcutRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(5), dp(10), dp(7))
         }
-        bookmarks.take(6).forEach { saved ->
+        bookmarks.take(6).forEachIndexed { index, saved ->
+            val accent = tabAccents[index % tabAccents.size]
             val chip = TextView(this).apply {
                 text = "☆  " + saved.removePrefix("https://").removePrefix("http://").take(18)
                 textSize = 12f
-                setTextColor(primaryText)
-                background = rounded(cardBackground, 24)
+                setTextColor(Color.WHITE)
+                background = rounded(accent, 24)
                 setPadding(dp(13), dp(9), dp(13), dp(9))
                 setOnClickListener { navigate(saved); setContentView(root) }
             }
@@ -1129,7 +1159,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(4), dp(5), dp(4))
-            setBackgroundColor(Color.rgb(247, 247, 251))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(37, 46, 99), Color.rgb(67, 45, 99))
+            )
         }
         fun recentNavIcon(glyph: String, label: String, action: () -> Unit) =
             TextView(this).apply {
@@ -1137,7 +1170,7 @@ class MainActivity : Activity() {
                 contentDescription = label
                 textSize = 29f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(78, 80, 94))
+                setTextColor(Color.WHITE)
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener { action() }
             }
