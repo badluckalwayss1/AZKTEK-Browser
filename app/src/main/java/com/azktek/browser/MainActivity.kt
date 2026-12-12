@@ -1921,57 +1921,54 @@ class MainActivity : Activity() {
             setPadding(dp(4), dp(3), dp(4), dp(3))
             background = rounded(Color.rgb(25, 25, 28), 22)
         }
-        fun historyNavIcon(kind: Int, label: String, selected: Boolean = false, action: () -> Unit): View {
+        fun historyNavIcon(kind: Int, label: String, action: () -> Unit): View {
             return object : View(this@MainActivity) {
                 private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.WHITE
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = dp(2).toFloat()
+                    strokeWidth = 2.1f
                     strokeCap = android.graphics.Paint.Cap.ROUND
                     strokeJoin = android.graphics.Paint.Join.ROUND
                 }
                 override fun onDraw(canvas: android.graphics.Canvas) {
                     super.onDraw(canvas)
+                    canvas.save()
                     val cx = width / 2f
                     val cy = height / 2f
-                    val unit = dp(1).toFloat()
+                    canvas.translate(cx, cy)
+                    canvas.scale(1.10f, 1.10f)
                     val p = paint
                     when (kind) {
                         0 -> {
                             val path = android.graphics.Path().apply {
-                                moveTo(cx - 12*unit, cy - 16*unit)
-                                lineTo(cx + 12*unit, cy - 16*unit)
-                                lineTo(cx + 12*unit, cy + 16*unit)
-                                lineTo(cx, cy + 8*unit)
-                                lineTo(cx - 12*unit, cy + 16*unit)
+                                moveTo(-12f, -16f)
+                                lineTo(12f, -16f)
+                                lineTo(12f, 16f)
+                                lineTo(0f, 8f)
+                                lineTo(-12f, 16f)
                                 close()
                             }
                             canvas.drawPath(path, p)
                         }
                         1 -> {
-                            p.style = if (selected) android.graphics.Paint.Style.FILL else android.graphics.Paint.Style.STROKE
-                            p.color = Color.WHITE
-                            canvas.drawCircle(cx, cy, 18*unit, p)
-                            p.style = android.graphics.Paint.Style.STROKE
-                            p.color = if (selected) Color.rgb(39,39,41) else Color.WHITE
-                            p.strokeWidth = 2.2f*unit
-                            canvas.drawLine(cx, cy, cx, cy - 10*unit, p)
-                            canvas.drawLine(cx, cy, cx + 8*unit, cy + 5*unit, p)
-                            p.color = Color.WHITE
+                            canvas.drawCircle(0f, 0f, 16f, p)
+                            canvas.drawLine(0f, 0f, 0f, -9f, p)
+                            canvas.drawLine(0f, 0f, 7f, 4f, p)
                         }
                         2 -> {
-                            canvas.drawRoundRect(cx - 14*unit, cy - 13*unit, cx + 9*unit, cy + 14*unit, 5*unit, 5*unit, p)
-                            canvas.drawRoundRect(cx - 7*unit, cy - 17*unit, cx + 16*unit, cy + 10*unit, 5*unit, 5*unit, p)
+                            canvas.drawRoundRect(-15f, -17f, 9f, 13f, 4f, 4f, p)
+                            canvas.drawRoundRect(-9f, -13f, 15f, 17f, 4f, 4f, p)
                         }
                         3 -> {
-                            canvas.drawRoundRect(cx - 15*unit, cy - 15*unit, cx + 15*unit, cy + 15*unit, 5*unit, 5*unit, p)
-                            canvas.drawLine(cx, cy - 8*unit, cx, cy + 8*unit, p)
-                            canvas.drawLine(cx - 8*unit, cy, cx + 8*unit, cy, p)
+                            canvas.drawRoundRect(-15f, -15f, 15f, 15f, 5f, 5f, p)
+                            canvas.drawLine(0f, -8f, 0f, 8f, p)
+                            canvas.drawLine(-8f, 0f, 8f, 0f, p)
                         }
                         4 -> {
-                            for (offset in -8..8 step 8) canvas.drawLine(cx - 15*unit, cy + offset*unit, cx + 15*unit, cy + offset*unit, p)
+                            for (offset in -8..8 step 8) canvas.drawLine(-18f, offset.toFloat(), 18f, offset.toFloat(), p)
                         }
                     }
+                    canvas.restore()
                 }
             }.apply {
                 contentDescription = label
@@ -1981,7 +1978,7 @@ class MainActivity : Activity() {
         }
         nav.addView(historyNavIcon(0, "Bookmarks") { showList("Bookmarks", bookmarks) },
             LinearLayout.LayoutParams(0, dp(60), 1f))
-        nav.addView(historyNavIcon(1, "History", true) { showHistoryPage() },
+        nav.addView(historyNavIcon(1, "History") { showHistoryPage() },
             LinearLayout.LayoutParams(0, dp(60), 1f))
         nav.addView(historyNavIcon(2, "Recent tabs") { showTabs() },
             LinearLayout.LayoutParams(0, dp(60), 1f))
