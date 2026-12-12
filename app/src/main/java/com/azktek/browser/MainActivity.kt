@@ -258,6 +258,65 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, radius: Int): GradientDrawable =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
 
+    private fun toolbarOutlineIcon(kind: Int, label: String, action: () -> Unit): View =
+        object : View(this@MainActivity) {
+            private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 2.1f
+                strokeCap = android.graphics.Paint.Cap.ROUND
+                strokeJoin = android.graphics.Paint.Join.ROUND
+            }
+
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                canvas.save()
+                canvas.translate(width / 2f, height / 2f)
+                canvas.scale(1.10f, 1.10f)
+                when (kind) {
+                    0 -> {
+                        for (offset in listOf(-4f, 3f)) {
+                            val bookmark = android.graphics.Path().apply {
+                                moveTo(-12f + offset, -16f)
+                                lineTo(12f + offset, -16f)
+                                lineTo(12f + offset, 16f)
+                                lineTo(offset, 8f)
+                                lineTo(-12f + offset, 16f)
+                                close()
+                            }
+                            canvas.drawPath(bookmark, paint)
+                        }
+                    }
+                    1 -> {
+                        canvas.drawCircle(0f, 0f, 16f, paint)
+                        canvas.drawLine(0f, 0f, 0f, -9f, paint)
+                        canvas.drawLine(0f, 0f, 7f, 4f, paint)
+                    }
+                    2 -> {
+                        canvas.drawRoundRect(-15f, -17f, 9f, 13f, 4f, 4f, paint)
+                        canvas.drawRoundRect(-9f, -13f, 15f, 17f, 4f, 4f, paint)
+                    }
+                    3 -> {
+                        canvas.drawRoundRect(-15f, -15f, 15f, 15f, 5f, 5f, paint)
+                        canvas.drawLine(0f, -8f, 0f, 8f, paint)
+                        canvas.drawLine(-8f, 0f, 8f, 0f, paint)
+                    }
+                    4 -> {
+                        for (offset in -8..8 step 8) {
+                            canvas.drawLine(-18f, offset.toFloat(), 18f, offset.toFloat(), paint)
+                        }
+                    }
+                }
+                canvas.restore()
+            }
+        }.apply {
+            contentDescription = label
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setOnClickListener { action() }
+        }
+
     private fun buildUi() {
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
         val top = LinearLayout(this).apply {
@@ -1235,25 +1294,15 @@ class MainActivity : Activity() {
                 intArrayOf(Color.rgb(37, 46, 99), Color.rgb(67, 45, 99))
             )
         }
-        fun recentNavIcon(glyph: String, label: String, action: () -> Unit) =
-            TextView(this).apply {
-                text = glyph
-                contentDescription = label
-                textSize = 29f
-                gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener { action() }
-            }
-        bottom.addView(recentNavIcon("♧", "Bookmarks") { showList("Bookmarks", bookmarks) },
+        bottom.addView(toolbarOutlineIcon(0, "Bookmarks") { showList("Bookmarks", bookmarks) },
             LinearLayout.LayoutParams(0, dp(58), 1f))
-        bottom.addView(recentNavIcon("◷", "History") { showHistoryPage() },
+        bottom.addView(toolbarOutlineIcon(1, "History") { showHistoryPage() },
             LinearLayout.LayoutParams(0, dp(58), 1f))
-        bottom.addView(recentNavIcon("▢", "Recent tabs") { showTabs() },
+        bottom.addView(toolbarOutlineIcon(2, "Recent tabs") { showTabs() },
             LinearLayout.LayoutParams(0, dp(58), 1f))
-        bottom.addView(recentNavIcon("⊞", "New tab") { newTab() },
+        bottom.addView(toolbarOutlineIcon(3, "New tab") { newTab() },
             LinearLayout.LayoutParams(0, dp(58), 1f))
-        bottom.addView(recentNavIcon("☰", "Browser menu") { showMenu() },
+        bottom.addView(toolbarOutlineIcon(4, "Browser menu") { showMenu() },
             LinearLayout.LayoutParams(0, dp(58), 1f))
         tabScreen.addView(bottom)
         setContentView(tabScreen)
