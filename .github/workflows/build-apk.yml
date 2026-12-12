@@ -3,15 +3,15 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract the original project ZIP
-        run: |
-          unzip -q "AZKTEK-Browser-feature-siri-ai (1).zip" -d /tmp/azktek-source
-          cp -a /tmp/azktek-source/AZKTEK-Browser-feature-siri-ai/. "$GITHUB_WORKSPACE/"
+      - name: Verify repository project sources
+        run: test -f app/src/main/java/com/azktek/browser/MainActivity.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,16 +19,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Update Yandex-style working bottom toolbar icons
-        run: python3 scripts/update_yandex_bottom_bar.py
       - name: Add live transparent home weather widget
         run: python3 scripts/add_home_weather.py
-      - name: Update full-width Yandex-style search bar
-        run: python3 scripts/update_yandex_searchbar.py
-      - name: Add Yandex-style working browser menu
-        run: python3 scripts/update_yandex_menu.py
-      - name: Add selectable home background themes
-        run: python3 scripts/add_background_themes.py
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4

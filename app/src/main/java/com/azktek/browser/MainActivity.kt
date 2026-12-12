@@ -17,6 +17,7 @@ import android.widget.*
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import java.net.URLEncoder
+import java.net.URLConnection
 import java.util.Locale
 
 class MainActivity : Activity() {
@@ -73,6 +74,7 @@ class MainActivity : Activity() {
             android.Manifest.permission.ACCESS_FINE_LOCATION
         )
         if (Build.VERSION.SDK_INT >= 33) requested.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT <= 28) requested.add(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
         val needed = requested.distinct().filter {
             checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
         }
@@ -1319,25 +1321,58 @@ class MainActivity : Activity() {
             Toast.makeText(this, "This download link is not supported", Toast.LENGTH_LONG).show()
             return
         }
+        if (Build.VERSION.SDK_INT < 29 &&
+            checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Allow storage permission, then try the download again", Toast.LENGTH_LONG).show()
+            requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), 405)
+            return
+        }
+
         val cookie = CookieManager.getInstance().getCookie(target)
         val referer = if (::web.isInitialized) web.url else null
         val suggestedName = URLUtil.guessFileName(target, contentDisposition, mimeType)
+        val safeName = suggestedName.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
+        val contentType = mimeType?.takeIf { it.isNotBlank() } ?: URLConnection.guessContentTypeFromName(safeName) ?: "application/octet-stream"
         Toast.makeText(this, "AZKTEK: download starting…", Toast.LENGTH_SHORT).show()
+
         Thread {
+            var savedUri: Uri? = null
             var connection: java.net.HttpURLConnection? = null
-            var partFile: java.io.File? = null
             try {
-                val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Cannot create download folder")
-                val safeName = suggestedName.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
-                var outputFile = java.io.File(directory, safeName)
-                var index = 1
-                while (outputFile.exists()) {
-                    val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
-                    outputFile = java.io.File(directory, safeName.substring(0, dot) + " (" + index++ + ")" + safeName.substring(dot))
+                val resolver = contentResolver
+                val collection = if (Build.VERSION.SDK_INT >= 29) {
+                    android.provider.MediaStore.Downloads.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                } else {
+                    android.provider.MediaStore.Files.getContentUri("external")
                 }
-                val tempFile = java.io.File(directory, outputFile.name + ".part")
-                partFile = tempFile
+
+                var outputName = safeName
+                var suffix = 1
+                fun nameExists(name: String): Boolean {
+                    val selection = "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME}=?"
+                    resolver.query(collection, arrayOf(android.provider.MediaStore.MediaColumns._ID),
+                        selection, arrayOf(name), null)?.use { return it.moveToFirst() }
+                    return false
+                }
+                while (nameExists(outputName)) {
+                    val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
+                    outputName = safeName.substring(0, dot) + " (" + suffix++ + ")" + safeName.substring(dot)
+                }
+
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, outputName)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, contentType)
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                        put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+                    } else {
+                        val folder = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                        if (!folder.exists() && !folder.mkdirs()) throw java.io.IOException("Cannot create Download folder")
+                        put(android.provider.MediaStore.MediaColumns.DATA, java.io.File(folder, outputName).absolutePath)
+                    }
+                }
+                savedUri = resolver.insert(collection, values) ?: throw java.io.IOException("Could not create Download file")
+
                 val conn = (java.net.URL(target).openConnection() as java.net.HttpURLConnection).apply {
                     instanceFollowRedirects = true
                     connectTimeout = 30000
@@ -1353,26 +1388,38 @@ class MainActivity : Activity() {
                 val code = conn.responseCode
                 if (code !in 200..299) throw java.io.IOException("Server returned HTTP $code")
                 val expected = conn.contentLengthLong
+                var received = 0L
+                val destination = resolver.openOutputStream(savedUri!!, "w")
+                    ?: throw java.io.IOException("Could not open Download file")
                 conn.inputStream.buffered().use { input ->
-                    tempFile.outputStream().buffered().use { output ->
+                    destination.buffered().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             val count = input.read(buffer)
                             if (count < 0) break
                             output.write(buffer, 0, count)
+                            received += count
                         }
                         output.flush()
                     }
                 }
-                if (expected > 0 && tempFile.length() != expected) {
-                    throw java.io.IOException("Incomplete transfer (${tempFile.length()} of $expected bytes)")
+                if (expected > 0 && received != expected) {
+                    throw java.io.IOException("Incomplete transfer ($received of $expected bytes)")
                 }
-                if (!tempFile.renameTo(outputFile)) throw java.io.IOException("Could not save the downloaded file")
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val complete = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                    }
+                    resolver.update(savedUri!!, complete, null, null)
+                }
+                val finalUri = savedUri!!
+                val finalName = outputName
                 runOnUiThread {
-                    Toast.makeText(this, "Saved in AZKTEK Downloads: ${outputFile.name}", Toast.LENGTH_LONG).show()
+                    rememberDownload(finalUri, finalName, contentType, received)
+                    Toast.makeText(this, "Saved to Internal storage/Download: $finalName", Toast.LENGTH_LONG).show()
                 }
             } catch (error: Exception) {
-                partFile?.delete()
+                savedUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
                 runOnUiThread {
                     Toast.makeText(this, "AZKTEK download failed: ${error.localizedMessage ?: "network error"}", Toast.LENGTH_LONG).show()
                 }
@@ -1381,6 +1428,18 @@ class MainActivity : Activity() {
                 connection?.disconnect()
             }
         }.start()
+    }
+
+    private fun rememberDownload(uri: Uri, name: String, mimeType: String, size: Long) {
+        val records = try { org.json.JSONArray(prefs.getString("azktek_downloads", "[]")) }
+            catch (_: Exception) { org.json.JSONArray() }
+        records.put(org.json.JSONObject()
+            .put("uri", uri.toString())
+            .put("name", name)
+            .put("mime", mimeType)
+            .put("size", size)
+            .put("time", System.currentTimeMillis()))
+        prefs.edit().putString("azktek_downloads", records.toString()).apply()
     }
 
     private fun shareContextTarget(target: String, title: String) {
@@ -1923,47 +1982,26 @@ class MainActivity : Activity() {
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setPadding(dp(24), dp(28), dp(20), dp(22))
+            setPadding(dp(24), dp(28), dp(20), dp(10))
         })
-        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-        val cursor = manager.query(DownloadManager.Query())
-        val downloadedRows = mutableListOf<Triple<Long, String, String>>()
-        var usedBytes = 0L
-        cursor?.use { cur ->
-            val idCol = cur.getColumnIndex(DownloadManager.COLUMN_ID)
-            val titleCol = cur.getColumnIndex(DownloadManager.COLUMN_TITLE)
-            val statusCol = cur.getColumnIndex(DownloadManager.COLUMN_STATUS)
-            val sizeCol = cur.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-            while (cur.moveToNext()) {
-                val id = if (idCol >= 0) cur.getLong(idCol) else -1L
-                val title = if (titleCol >= 0) cur.getString(titleCol) ?: "Download" else "Download"
-                val statusValue = if (statusCol >= 0) cur.getInt(statusCol) else -1
-                val size = if (sizeCol >= 0) cur.getLong(sizeCol).coerceAtLeast(0L) else 0L
-                if (statusValue == DownloadManager.STATUS_SUCCESSFUL) {
-                    usedBytes += size
-                    downloadedRows.add(Triple(id, title, "Downloaded"))
-                } else {
-                    downloadedRows.add(Triple(id, title, "Downloading"))
-                }
-            }
-        }
-        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
-        val totalBytes = stat.totalBytes.coerceAtLeast(1L)
-        val usedLabel = String.format(Locale.US, "%.2f KB", usedBytes / 1024.0)
-        val totalLabel = String.format(Locale.US, "%.2f GB", totalBytes / (1024.0 * 1024.0 * 1024.0))
         page.addView(TextView(this).apply {
-            text = "Using $usedLabel of $totalLabel"
-            textSize = 14f
+            text = "Saved by AZKTEK • Internal storage/Download"
+            textSize = 12f
             setTextColor(Color.LTGRAY)
-            setPadding(dp(24), dp(18), dp(20), dp(18))
+            setPadding(dp(24), 0, dp(20), dp(18))
         })
-        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
-            LinearLayout.LayoutParams(-1, dp(1)))
-        if (downloadedRows.isEmpty()) {
+
+        val records = try { org.json.JSONArray(prefs.getString("azktek_downloads", "[]")) }
+            catch (_: Exception) { org.json.JSONArray() }
+        val downloads = (0 until records.length()).mapNotNull { index ->
+            try { records.getJSONObject(index) } catch (_: Exception) { null }
+        }.reversed()
+
+        if (downloads.isEmpty()) {
             val empty = FrameLayout(this)
             empty.addView(TextView(this).apply {
-                text = "You’ll find your downloads here"
-                textSize = 20f
+                text = "Your AZKTEK downloads will appear here"
+                textSize = 18f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(Color.rgb(225, 225, 228))
@@ -1971,31 +2009,31 @@ class MainActivity : Activity() {
             page.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
             val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            downloadedRows.forEach { item ->
+            downloads.forEach { item ->
+                val fileUri = Uri.parse(item.optString("uri"))
+                val name = item.optString("name", "Download")
+                val mime = item.optString("mime", "*/*")
+                val size = item.optLong("size", 0L)
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(24), dp(12), dp(18), dp(12))
                     setOnClickListener {
                         try {
-                            val uri = manager.getUriForDownloadedFile(item.first)
-                            if (uri != null) {
-                                val mime = contentResolver.getType(uri) ?: "*/*"
-                                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                            }
+                            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(fileUri, mime)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                         } catch (_: Exception) {
                             Toast.makeText(this@MainActivity, "Can't open this download", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
                 row.addView(TextView(this).apply {
-                    text = item.second
+                    text = name
                     textSize = 16f
                     setTextColor(Color.WHITE)
                 })
                 row.addView(TextView(this).apply {
-                    text = item.third
+                    text = if (size > 0) String.format(Locale.US, "%.1f KB • Downloaded", size / 1024.0) else "Downloaded"
                     textSize = 12f
                     setTextColor(Color.LTGRAY)
                 })
