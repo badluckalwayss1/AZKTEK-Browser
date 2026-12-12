@@ -8,10 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract the original project ZIP
-        run: |
-          unzip -q "AZKTEK-Browser-feature-siri-ai (1).zip" -d /tmp/azktek-source
-          cp -a /tmp/azktek-source/AZKTEK-Browser-feature-siri-ai/. "$GITHUB_WORKSPACE/"
+      - name: Verify repository project sources
+        run: test -f app/src/main/java/com/azktek/browser/MainActivity.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
