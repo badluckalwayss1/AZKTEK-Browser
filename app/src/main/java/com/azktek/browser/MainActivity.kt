@@ -1566,73 +1566,71 @@ class MainActivity : Activity() {
         contentDisposition: String?,
         mimeType: String?
     ) {
-        val uri = try { Uri.parse(target) } catch (_: Exception) { null }
-        if (uri == null || (uri.scheme != "http" && uri.scheme != "https")) {
+        val uri = Uri.parse(target)
+        if (!uri.scheme.equals("http", ignoreCase = true) &&
+            !uri.scheme.equals("https", ignoreCase = true)
+        ) {
             Toast.makeText(this, "This download link is not supported", Toast.LENGTH_LONG).show()
             return
         }
-        val cookie = CookieManager.getInstance().getCookie(target)
-        val referer = if (::web.isInitialized) web.url else null
-        val suggestedName = URLUtil.guessFileName(target, contentDisposition, mimeType)
-        Toast.makeText(this, "AZKTEK: download starting…", Toast.LENGTH_SHORT).show()
-        Thread {
-            var connection: java.net.HttpURLConnection? = null
-            var partFile: java.io.File? = null
-            try {
-                val directory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                if (!directory.exists() && !directory.mkdirs()) throw java.io.IOException("Cannot create download folder")
-                val safeName = suggestedName.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "download" }
-                var outputFile = java.io.File(directory, safeName)
-                var index = 1
-                while (outputFile.exists()) {
-                    val dot = safeName.lastIndexOf('.').takeIf { it > 0 } ?: safeName.length
-                    outputFile = java.io.File(directory, safeName.substring(0, dot) + " (" + index++ + ")" + safeName.substring(dot))
-                }
-                val tempFile = java.io.File(directory, outputFile.name + ".part")
-                partFile = tempFile
-                val conn = (java.net.URL(target).openConnection() as java.net.HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    connectTimeout = 30000
-                    readTimeout = 120000
-                    useCaches = false
-                    setRequestProperty("Accept-Encoding", "identity")
-                    if (!userAgent.isNullOrBlank()) setRequestProperty("User-Agent", userAgent)
-                    if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
-                    if (!referer.isNullOrBlank()) setRequestProperty("Referer", referer)
-                }
-                connection = conn
-                conn.connect()
-                val code = conn.responseCode
-                if (code !in 200..299) throw java.io.IOException("Server returned HTTP $code")
-                val expected = conn.contentLengthLong
-                conn.inputStream.buffered().use { input ->
-                    tempFile.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            output.write(buffer, 0, count)
-                        }
-                        output.flush()
-                    }
-                }
-                if (expected > 0 && tempFile.length() != expected) {
-                    throw java.io.IOException("Incomplete transfer (${tempFile.length()} of $expected bytes)")
-                }
-                if (!tempFile.renameTo(outputFile)) throw java.io.IOException("Could not save the downloaded file")
-                runOnUiThread {
-                    Toast.makeText(this, "Saved in AZKTEK Downloads: ${outputFile.name}", Toast.LENGTH_LONG).show()
-                }
-            } catch (error: Exception) {
-                partFile?.delete()
-                runOnUiThread {
-                    Toast.makeText(this, "AZKTEK download failed: ${error.localizedMessage ?: "network error"}", Toast.LENGTH_LONG).show()
-                }
-                android.util.Log.e("AZKTEK_DOWNLOAD", "Download failed for $target", error)
-            } finally {
-                connection?.disconnect()
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val guessedName = URLUtil.guessFileName(target, contentDisposition, mimeType)
+            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .ifBlank { "download" }
+        val downloadDirectory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
+        val existingNames = mutableSetOf<String>()
+        manager.query(DownloadManager.Query())?.use { cursor ->
+            val titleColumn = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE)
+            while (cursor.moveToNext()) {
+                if (titleColumn >= 0) cursor.getString(titleColumn)?.let(existingNames::add)
             }
-        }.start()
+        }
+        downloadDirectory?.listFiles()?.filter { it.isFile }?.forEach { existingNames.add(it.name) }
+
+        val extensionStart = guessedName.lastIndexOf('.').takeIf { it > 0 } ?: guessedName.length
+        val baseName = guessedName.substring(0, extensionStart)
+        val extension = guessedName.substring(extensionStart)
+        var destinationName = guessedName
+        var duplicate = 1
+        while (destinationName in existingNames) {
+            destinationName = "$baseName ($duplicate)$extension"
+            duplicate++
+        }
+
+        val request = DownloadManager.Request(uri).apply {
+            setTitle(destinationName)
+            setDescription(uri.host ?: "AZKTEK Browser")
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalFilesDir(
+                this@MainActivity,
+                android.os.Environment.DIRECTORY_DOWNLOADS,
+                destinationName
+            )
+        }
+        if (!mimeType.isNullOrBlank()) request.setMimeType(mimeType)
+        val effectiveUserAgent = userAgent?.takeIf { it.isNotBlank() }
+            ?: if (::web.isInitialized) web.settings.userAgentString else null
+        if (!effectiveUserAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", effectiveUserAgent)
+        CookieManager.getInstance().getCookie(target)?.takeIf { it.isNotBlank() }?.let {
+            request.addRequestHeader("Cookie", it)
+        }
+        if (::web.isInitialized) {
+            web.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let {
+                request.addRequestHeader("Referer", it)
+            }
+        }
+
+        try {
+            manager.enqueue(request)
+            Toast.makeText(this, "Download started: $destinationName", Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            android.util.Log.e("AZKTEK_DOWNLOAD", "Couldn't queue download for $target", error)
+            Toast.makeText(
+                this,
+                "Couldn't start download: ${error.localizedMessage ?: "download service unavailable"}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun shareContextTarget(target: String, title: String) {
@@ -2252,7 +2250,10 @@ class MainActivity : Activity() {
         }
         val downloadDirectory = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: filesDir
         downloadDirectory.listFiles()
-            ?.filter { it.isFile && !it.name.endsWith(".part") }
+            ?.filter { file ->
+                file.isFile && !file.name.endsWith(".part") &&
+                    downloadedItems.none { item -> item.title == file.name }
+            }
             ?.forEach { file ->
                 downloadedItems.add(
                     DownloadEntry(
