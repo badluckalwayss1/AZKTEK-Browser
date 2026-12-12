@@ -17,6 +17,7 @@ import android.widget.*
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import java.net.URLEncoder
+import java.net.URLConnection
 import java.util.Locale
 
 class MainActivity : Activity() {
