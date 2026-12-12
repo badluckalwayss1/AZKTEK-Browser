@@ -995,7 +995,9 @@ class MainActivity : Activity() {
             clipToPadding = false
             setBackgroundColor(Color.TRANSPARENT)
         }
-        val gridMode = (prefs.getString("recent_tabs_style", "stack") ?: "stack") == "grid"
+        val recentTabsStyle = prefs.getString("recent_tabs_style", "stack") ?: "stack"
+        val gridMode = recentTabsStyle == "grid"
+        val listMode = recentTabsStyle == "list"
         val list: ViewGroup = if (gridMode) {
             GridLayout(this).apply {
                 columnCount = 2
@@ -1033,10 +1035,10 @@ class MainActivity : Activity() {
         visibleTabs.forEachIndexed { visibleIndex, (index, url) ->
             val accent = tabAccents[index % tabAccents.size]
             val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = if (listMode) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
                 background = rounded(cardBackground, 22).apply {
                     if (index == currentTab) {
-                        setStroke(dp(3), accent)
+                        setStroke(dp(if (listMode) 2 else 3), accent)
                     } else {
                         setStroke(dp(1), blend(accent, cardBackground, 0.45f))
                     }
@@ -1088,29 +1090,45 @@ class MainActivity : Activity() {
                 contentDescription = "Close $host"
                 setOnClickListener { closeTab(index) }
             }, LinearLayout.LayoutParams(dp(30), dp(30)))
-            card.addView(titleBar)
+            if (listMode) {
+                card.addView(titleBar, LinearLayout.LayoutParams(0, -1, 1f))
+            } else {
+                card.addView(titleBar)
+            }
 
             val preview = FrameLayout(this).apply {
-                setBackgroundColor(Color.rgb(250, 250, 252))
+                setBackgroundColor(
+                    if (listMode) blend(accent, cardBackground, 0.72f)
+                    else Color.rgb(250, 250, 252)
+                )
             }
             val previewImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(Color.rgb(250, 250, 252))
+                setBackgroundColor(
+                    if (listMode) blend(accent, cardBackground, 0.72f)
+                    else Color.rgb(250, 250, 252)
+                )
                 setImageBitmap(tabPreviews.getOrNull(index))
                 contentDescription = "Live page screenshot for $host"
             }
-            val previewHeight = if (gridMode) dp(122) else dp(214)
+            val previewHeight = when {
+                gridMode -> dp(122)
+                listMode -> dp(68)
+                else -> dp(214)
+            }
             preview.addView(previewImage, FrameLayout.LayoutParams(-1, previewHeight))
             if (tabPreviews.getOrNull(index) == null) {
                 preview.addView(TextView(this).apply {
-                    text = if (url.isBlank()) "AZKTEK Start Page" else host
-                    textSize = 14f
+                    text = if (listMode) host.firstOrNull()?.uppercaseChar()?.toString() ?: "A"
+                    else if (url.isBlank()) "AZKTEK Start Page" else host
+                    textSize = if (listMode) 18f else 14f
                     gravity = Gravity.CENTER
-                    setTextColor(Color.rgb(137, 139, 151))
+                    setTextColor(if (listMode) accent else Color.rgb(137, 139, 151))
                     setPadding(dp(12), dp(8), dp(12), dp(8))
                 }, FrameLayout.LayoutParams(-1, -1))
             }
-            card.addView(preview, LinearLayout.LayoutParams(-1, previewHeight))
+            val previewWidth = if (listMode) dp(88) else -1
+            card.addView(preview, LinearLayout.LayoutParams(previewWidth, previewHeight))
             if (gridMode) {
                 val params = GridLayout.LayoutParams().apply {
                     width = 0
@@ -1118,6 +1136,10 @@ class MainActivity : Activity() {
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                     setMargins(dp(5), dp(5), dp(5), dp(5))
                 }
+                list.addView(card, params)
+            } else if (listMode) {
+                val params = LinearLayout.LayoutParams(-1, dp(86))
+                params.bottomMargin = dp(8)
                 list.addView(card, params)
             } else {
                 val params = LinearLayout.LayoutParams(-1, dp(262))
