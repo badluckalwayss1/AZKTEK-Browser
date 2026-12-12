@@ -234,5 +234,23 @@ if "private fun showSearchOverlay()" not in source:
         raise SystemExit("Could not locate showHome insertion point")
     source = source.replace(marker, method + marker, 1)
 
+# Force the home search capsule to retain a visible, measured slot above the bottom toolbar.
+# This is deliberately independent of the animation/click-handler guards above.
+layout_marker = "        root.addView(searchRow)"
+layout_fix = """        root.addView(searchRow)
+        searchRow.visibility = View.VISIBLE
+        searchRow.alpha = 1f
+        searchRow.minimumHeight = dp(68)
+        searchRow.isClickable = true
+        searchRow.setBackgroundColor(Color.TRANSPARENT)
+        searchRow.bringToFront()
+        searchGlow.visibility = View.VISIBLE
+        searchGlow.alpha = 1f
+        searchGlow.minimumHeight = dp(58)"""
+if "searchRow.minimumHeight = dp(68)" not in source:
+    if layout_marker not in source:
+        raise SystemExit("Could not locate searchRow insertion to enforce visible home bar")
+    source = source.replace(layout_marker, layout_fix, 1)
+
 path.write_text(source, encoding="utf-8")
 print("Installed AZKTEK screenshot-style search overlay")
