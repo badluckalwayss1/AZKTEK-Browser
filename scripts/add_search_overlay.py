@@ -39,6 +39,16 @@ needle2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1,
             override fun onViewDetachedFromWindow(view: View) { borderAnimator.cancel() }
         })
         if (searchGlow.isAttachedToWindow) borderAnimator.start()
+        val floatingSearch = android.animation.ObjectAnimator.ofFloat(searchGlow, View.TRANSLATION_Y, 0f, -dp(3).toFloat()).apply {
+            duration = 1800L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        }
+        searchGlow.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) { if (!floatingSearch.isStarted) floatingSearch.start() }
+            override fun onViewDetachedFromWindow(view: View) { floatingSearch.cancel() }
+        })
         root.addView(searchRow)'''
 replacement2 = '''        searchRow.addView(searchGlow, LinearLayout.LayoutParams(-1, dp(58)))
         searchRow.setOnClickListener { showSearchOverlay() }
@@ -211,6 +221,17 @@ if "private fun showSearchOverlay()" not in source:
             setDimAmount(0.68f)
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
+        // Slide the panel up like the reference and gently float the search capsule.
+        sheet.translationY = dp(90).toFloat()
+        sheet.alpha = 0.92f
+        sheet.animate().translationY(0f).alpha(1f).setDuration(360L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(1.8f)).start()
+        searchBox.animate().translationY(-dp(2).toFloat()).setDuration(1500L)
+            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+            .withEndAction {
+                searchBox.animate().translationY(0f).setDuration(1500L)
+                    .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator()).start()
+            }.start()
     }
 
 '''
