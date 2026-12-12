@@ -135,7 +135,7 @@ if "private fun showSearchOverlay()" not in source:
             setHintTextColor(Color.rgb(160, 160, 165))
             setTextColor(Color.WHITE)
             textSize = 16f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_GO
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             background = null
