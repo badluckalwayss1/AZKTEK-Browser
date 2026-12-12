@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private var home = true
     private var incognitoMode = false
     private var historyPageOpen = false
+    private var downloadsSystemUiVisibility: Int? = null
     private val tabs = mutableListOf<String>()
     private val tabPreviews = mutableListOf<Bitmap?>()
     private var currentTab = 0
@@ -2220,140 +2221,367 @@ class MainActivity : Activity() {
             .setNeutralButton("Clear") { _, _ -> if (title == "History") { history.clear(); prefs.edit().remove("history").apply() } else { bookmarks.clear(); prefs.edit().remove("bookmarks").apply() } }.show()
     }
     private fun openDownloads() {
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val downloadedItems = mutableListOf<DownloadEntry>()
+        var searchQuery = ""
+        var refreshDownloads: (() -> Unit)? = null
+        manager.query(DownloadManager.Query())?.use { cursor ->
+            val idColumn = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
+            val titleColumn = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE)
+            val statusColumn = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+            val sizeColumn = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+            val mimeColumn = cursor.getColumnIndex(DownloadManager.COLUMN_MEDIA_TYPE)
+            val modifiedColumn = cursor.getColumnIndex(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP)
+            val sourceColumn = cursor.getColumnIndex(DownloadManager.COLUMN_URI)
+            while (cursor.moveToNext()) {
+                val id = if (idColumn >= 0) cursor.getLong(idColumn) else -1L
+                if (id < 0L) continue
+                val title = if (titleColumn >= 0) cursor.getString(titleColumn) else null
+                downloadedItems.add(
+                    DownloadEntry(
+                        id = id,
+                        title = title?.takeIf { it.isNotBlank() } ?: "Download",
+                        size = if (sizeColumn >= 0) cursor.getLong(sizeColumn).coerceAtLeast(0L) else 0L,
+                        mimeType = if (mimeColumn >= 0) cursor.getString(mimeColumn) else null,
+                        status = if (statusColumn >= 0) cursor.getInt(statusColumn) else -1,
+                        modifiedAt = if (modifiedColumn >= 0) cursor.getLong(modifiedColumn) else 0L,
+                        source = if (sourceColumn >= 0) cursor.getString(sourceColumn) else null
+                    )
+                )
+            }
+        }
+
+        if (downloadsSystemUiVisibility == null) {
+            downloadsSystemUiVisibility = window.decorView.systemUiVisibility
+        }
+        var lightSystemBars = window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        if (Build.VERSION.SDK_INT >= 26) {
+            lightSystemBars = lightSystemBars or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+        window.decorView.systemUiVisibility = lightSystemBars
+
+        val pageBackground = Color.rgb(250, 250, 250)
+        val textPrimary = Color.rgb(32, 33, 36)
+        val textSecondary = Color.rgb(95, 99, 104)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(9, 9, 10))
+            setBackgroundColor(pageBackground)
         }
-        val tabsBar = LinearLayout(this).apply {
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            background = rounded(Color.rgb(25, 25, 28), 22)
-            clipToOutline = true
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(8), dp(12), dp(8))
         }
-        fun tabIcon(glyph: String, selected: Boolean, action: () -> Unit) {
-            val cell = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setOnClickListener { action() }
-            }
-            cell.addView(TextView(this).apply {
-                text = glyph
-                textSize = 29f
-                gravity = Gravity.CENTER
-                setTextColor(if (selected) Color.rgb(85, 145, 255) else Color.LTGRAY)
-            }, LinearLayout.LayoutParams(-1, dp(54)))
-            cell.addView(View(this).apply {
-                setBackgroundColor(if (selected) Color.rgb(75, 135, 255) else Color.TRANSPARENT)
-            }, LinearLayout.LayoutParams(dp(66), dp(3)))
-            tabsBar.addView(cell, LinearLayout.LayoutParams(0, dp(57), 1f))
-        }
-        tabIcon("☆", false) { showList("Bookmarks", bookmarks) }
-        tabIcon("◷", false) { showHistoryPage() }
-        tabIcon("↓", true) { openDownloads() }
-        tabIcon("×", false) { setContentView(root); applySystemBarInsets(root) }
-        page.addView(tabsBar, LinearLayout.LayoutParams(-1, dp(57)).apply {
-            setMargins(dp(12), dp(10), dp(12), dp(8))
-        })
-        page.addView(TextView(this).apply {
+        header.addView(TextView(this).apply {
             text = "Downloads"
-            textSize = 22f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            background = rounded(Color.rgb(25, 25, 28), 20)
-        }, LinearLayout.LayoutParams(-1, -2).apply {
-            setMargins(dp(14), dp(4), dp(14), dp(8))
-        })
-        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-        val cursor = manager.query(DownloadManager.Query())
-        val downloadedRows = mutableListOf<Triple<Long, String, String>>()
-        var usedBytes = 0L
-        cursor?.use { cur ->
-            val idCol = cur.getColumnIndex(DownloadManager.COLUMN_ID)
-            val titleCol = cur.getColumnIndex(DownloadManager.COLUMN_TITLE)
-            val statusCol = cur.getColumnIndex(DownloadManager.COLUMN_STATUS)
-            val sizeCol = cur.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-            while (cur.moveToNext()) {
-                val id = if (idCol >= 0) cur.getLong(idCol) else -1L
-                val title = if (titleCol >= 0) cur.getString(titleCol) ?: "Download" else "Download"
-                val statusValue = if (statusCol >= 0) cur.getInt(statusCol) else -1
-                val size = if (sizeCol >= 0) cur.getLong(sizeCol).coerceAtLeast(0L) else 0L
-                if (statusValue == DownloadManager.STATUS_SUCCESSFUL) {
-                    usedBytes += size
-                    downloadedRows.add(Triple(id, title, "Downloaded"))
-                } else {
-                    downloadedRows.add(Triple(id, title, "Downloading"))
+            textSize = 24f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(textPrimary)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        fun headerAction(glyph: String, description: String, action: () -> Unit) {
+            header.addView(TextView(this).apply {
+                text = glyph
+                textSize = 26f
+                gravity = Gravity.CENTER
+                contentDescription = description
+                setTextColor(textSecondary)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(dp(44), dp(48)))
+        }
+        headerAction("⚙", "Settings") { showSettings() }
+        headerAction("⌕", "Search downloads") {
+            val input = EditText(this).apply {
+                hint = "Search downloads"
+                setSingleLine(true)
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Search downloads")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Search") { _, _ ->
+                    searchQuery = input.text.toString().trim()
+                    refreshDownloads?.invoke()
                 }
+                .show()
+        }
+        headerAction("×", "Close downloads") {
+            restoreDownloadsSystemBars()
+            setContentView(root)
+            applySystemBarInsets(root)
+        }
+        page.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
+
+        val storageStats = android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path)
+        val totalStorage = storageStats.totalBytes.coerceAtLeast(1L)
+        val usedStorage = (totalStorage - storageStats.availableBytes).coerceAtLeast(0L)
+        page.addView(TextView(this).apply {
+            text = "Using ${android.text.format.Formatter.formatFileSize(this@MainActivity, usedStorage)} of ${android.text.format.Formatter.formatFileSize(this@MainActivity, totalStorage)}"
+            textSize = 14f
+            setTextColor(textSecondary)
+            setPadding(dp(20), dp(4), dp(20), dp(16))
+        }, LinearLayout.LayoutParams(-1, -2))
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(pageBackground)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val categories = listOf("All", "Videos", "Audio", "Images", "Documents", "Other")
+        var selectedCategory = "All"
+        val chips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val chipScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chips)
+        }
+        content.addView(chipScroll, LinearLayout.LayoutParams(-1, dp(60)))
+        val results = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, dp(16), dp(24))
+        }
+        content.addView(results, LinearLayout.LayoutParams(-1, -2))
+        scroll.addView(content)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        fun categoryFor(item: DownloadEntry): String {
+            val mime = item.mimeType.orEmpty().lowercase(Locale.ROOT)
+            val extension = item.title.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            return when {
+                mime.startsWith("video/") || extension in setOf("mp4", "mkv", "webm", "mov", "avi") -> "Videos"
+                mime.startsWith("audio/") || extension in setOf("mp3", "m4a", "aac", "wav", "ogg", "flac") -> "Audio"
+                mime.startsWith("image/") || extension in setOf("jpg", "jpeg", "png", "gif", "webp", "heic") -> "Images"
+                extension in setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "zip", "rar", "7z") -> "Documents"
+                else -> "Other"
             }
         }
-        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
-        val totalBytes = stat.totalBytes.coerceAtLeast(1L)
-        val usedLabel = String.format(Locale.US, "%.2f KB", usedBytes / 1024.0)
-        val totalLabel = String.format(Locale.US, "%.2f GB", totalBytes / (1024.0 * 1024.0 * 1024.0))
-        page.addView(TextView(this).apply {
-            text = "Using $usedLabel of $totalLabel"
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            setPadding(dp(20), dp(16), dp(20), dp(16))
-            background = rounded(Color.rgb(25, 25, 28), 18)
-        }, LinearLayout.LayoutParams(-1, -2).apply {
-            setMargins(dp(14), 0, dp(14), dp(10))
-        })
-        if (downloadedRows.isEmpty()) {
-            val empty = FrameLayout(this).apply {
-                setBackgroundColor(Color.TRANSPARENT)
+
+        fun openItem(item: DownloadEntry) {
+            if (item.status != DownloadManager.STATUS_SUCCESSFUL) {
+                Toast.makeText(this, "This download is not complete yet", Toast.LENGTH_SHORT).show()
+                return
             }
-            empty.addView(TextView(this).apply {
-                text = "You’ll find your downloads here"
-                textSize = 20f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(225, 225, 228))
-            }, FrameLayout.LayoutParams(-1, -1))
-            page.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
-        } else {
-            val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            downloadedRows.forEach { item ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(20), dp(12), dp(18), dp(12))
-                    background = rounded(Color.rgb(25, 25, 28), 18)
-                    clipToOutline = true
-                    setOnClickListener {
-                        try {
-                            val uri = manager.getUriForDownloadedFile(item.first)
-                            if (uri != null) {
-                                val mime = contentResolver.getType(uri) ?: "*/*"
-                                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                            }
-                        } catch (_: Exception) {
-                            Toast.makeText(this@MainActivity, "Can't open this download", Toast.LENGTH_SHORT).show()
+            try {
+                val uri = manager.getUriForDownloadedFile(item.id)
+                if (uri == null) {
+                    Toast.makeText(this, "Can't open this download", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                val mime = item.mimeType ?: contentResolver.getType(uri) ?: "*/*"
+                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, "No app can open this download", Toast.LENGTH_SHORT).show()
+            } catch (_: SecurityException) {
+                Toast.makeText(this, "Can't open this download", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        fun shareItem(item: DownloadEntry) {
+            val uri = manager.getUriForDownloadedFile(item.id)
+            if (uri == null || item.status != DownloadManager.STATUS_SUCCESSFUL) {
+                Toast.makeText(this, "This download is not ready to share", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val shareIntent = Intent(Intent.ACTION_SEND)
+                .setType(item.mimeType ?: contentResolver.getType(uri) ?: "*/*")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                startActivity(Intent.createChooser(shareIntent, "Share download"))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, "Sharing is not available", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        fun showItemMenu(item: DownloadEntry, anchor: View) {
+            val popup = PopupMenu(this, anchor)
+            popup.menu.add(Menu.NONE, 1, 1, "Open")
+            popup.menu.add(Menu.NONE, 2, 2, "Share")
+            popup.menu.add(Menu.NONE, 3, 3, "Remove")
+            popup.setOnMenuItemClickListener { selected ->
+                when (selected.itemId) {
+                    1 -> openItem(item)
+                    2 -> shareItem(item)
+                    3 -> AlertDialog.Builder(this)
+                        .setTitle("Remove download?")
+                        .setMessage(item.title)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Remove") { _, _ ->
+                            manager.remove(item.id)
+                            openDownloads()
                         }
+                        .show()
+                }
+                true
+            }
+            popup.show()
+        }
+
+        fun renderDownloads() {
+            chips.removeAllViews()
+            categories.forEach { category ->
+                val selected = category == selectedCategory
+                val chip = TextView(this).apply {
+                    text = when (category) {
+                        "All" -> "✓  All"
+                        "Videos" -> "▶  Videos"
+                        "Audio" -> "♫  Audio"
+                        "Images" -> "▧  Images"
+                        "Documents" -> "▤  Documents"
+                        else -> "⋯  Other"
+                    }
+                    textSize = 14f
+                    setTextColor(textPrimary)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(16), 0, dp(16), 0)
+                    background = GradientDrawable().apply {
+                        setColor(if (selected) Color.rgb(252, 226, 228) else Color.WHITE)
+                        cornerRadius = dp(22).toFloat()
+                        if (!selected) setStroke(dp(1), Color.rgb(218, 220, 224))
+                    }
+                    setOnClickListener {
+                        selectedCategory = category
+                        renderDownloads()
                     }
                 }
-                row.addView(TextView(this).apply {
-                    text = item.second
-                    textSize = 16f
-                    setTextColor(Color.WHITE)
-                })
-                row.addView(TextView(this).apply {
-                    text = item.third
-                    textSize = 12f
-                    setTextColor(Color.LTGRAY)
-                })
-                list.addView(row, LinearLayout.LayoutParams(-1, dp(68)).apply {
-                    setMargins(dp(14), dp(4), dp(14), dp(4))
+                chips.addView(chip, LinearLayout.LayoutParams(-2, dp(40)).apply {
+                    setMargins(dp(4), dp(8), dp(4), dp(8))
                 })
             }
-            page.addView(ScrollView(this).apply { addView(list) },
-                LinearLayout.LayoutParams(-1, 0, 1f))
+            results.removeAllViews()
+            val query = searchQuery.lowercase(Locale.ROOT)
+            val filtered = downloadedItems.filter { item ->
+                (selectedCategory == "All" || categoryFor(item) == selectedCategory) &&
+                    (query.isBlank() || item.title.lowercase(Locale.ROOT).contains(query) ||
+                        item.source.orEmpty().lowercase(Locale.ROOT).contains(query))
+            }
+            if (filtered.isEmpty()) {
+                results.addView(TextView(this).apply {
+                    text = if (downloadedItems.isEmpty()) "You’ll find your downloads here" else "No matching downloads"
+                    textSize = 16f
+                    gravity = Gravity.CENTER
+                    setTextColor(textSecondary)
+                    setPadding(0, dp(88), 0, dp(88))
+                }, LinearLayout.LayoutParams(-1, -2))
+                return
+            }
+            val groups = filtered.sortedByDescending { it.modifiedAt }.groupBy { item ->
+                when {
+                    item.modifiedAt <= 0L -> "Downloads"
+                    System.currentTimeMillis() - item.modifiedAt < 60_000L -> "Just now"
+                    android.text.format.DateUtils.isToday(item.modifiedAt) -> "Today"
+                    else -> java.text.SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault())
+                        .format(java.util.Date(item.modifiedAt))
+                }
+            }
+            groups.forEach { (date, items) ->
+                results.addView(TextView(this).apply {
+                    text = date
+                    textSize = 18f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(textPrimary)
+                    setPadding(0, dp(18), 0, dp(10))
+                }, LinearLayout.LayoutParams(-1, -2))
+                items.forEach { item ->
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(4), dp(8), 0, dp(8))
+                        setOnClickListener { openItem(item) }
+                    }
+                    val icon = TextView(this).apply {
+                        text = when (categoryFor(item)) {
+                            "Videos" -> "▶"
+                            "Audio" -> "♫"
+                            "Images" -> "▧"
+                            else -> "▤"
+                        }
+                        textSize = 23f
+                        gravity = Gravity.CENTER
+                        setTextColor(textSecondary)
+                        background = rounded(Color.rgb(241, 243, 244), 12)
+                    }
+                    row.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
+                    val details = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(14), 0, dp(6), 0)
+                    }
+                    details.addView(TextView(this).apply {
+                        text = item.title
+                        textSize = 15f
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setTextColor(textPrimary)
+                    })
+                    val sourceHost = try {
+                        item.source?.let { Uri.parse(it).host?.removePrefix("www.") }
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                    val subtitle = when (item.status) {
+                        DownloadManager.STATUS_SUCCESSFUL -> listOfNotNull(
+                            android.text.format.Formatter.formatFileSize(this@MainActivity, item.size),
+                            sourceHost
+                        ).joinToString(" · ")
+                        DownloadManager.STATUS_FAILED -> "Download failed"
+                        else -> "Downloading"
+                    }
+                    details.addView(TextView(this).apply {
+                        text = subtitle
+                        textSize = 12f
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setTextColor(textSecondary)
+                    })
+                    row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                    val overflow = TextView(this).apply {
+                        text = "⋮"
+                        textSize = 24f
+                        gravity = Gravity.CENTER
+                        contentDescription = "More options"
+                        setTextColor(textSecondary)
+                        setOnClickListener { showItemMenu(item, this) }
+                    }
+                    row.addView(overflow, LinearLayout.LayoutParams(dp(40), dp(48)))
+                    results.addView(row, LinearLayout.LayoutParams(-1, dp(68)))
+                    results.addView(View(this).apply {
+                        setBackgroundColor(Color.rgb(232, 234, 237))
+                    }, LinearLayout.LayoutParams(-1, dp(1)))
+                }
+            }
         }
+
+        refreshDownloads = { renderDownloads() }
+        renderDownloads()
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = Color.rgb(9, 9, 10)
-        window.navigationBarColor = Color.rgb(9, 9, 10)
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+    }
+
+    private data class DownloadEntry(
+        val id: Long,
+        val title: String,
+        val size: Long,
+        val mimeType: String?,
+        val status: Int,
+        val modifiedAt: Long,
+        val source: String?
+    )
+
+    private fun restoreDownloadsSystemBars() {
+        downloadsSystemUiVisibility?.let { window.decorView.systemUiVisibility = it }
+        downloadsSystemUiVisibility = null
+        val wallpaper = prefs.getString("home_wallpaper", "yandex_canyon") ?: "yandex_canyon"
+        window.statusBarColor = HomeWallpaper.barColor(wallpaper)
+        window.navigationBarColor = HomeWallpaper.barColor(wallpaper)
     }
     private fun showSettings() {
         startActivity(Intent(this, SettingsActivity::class.java))
@@ -2395,6 +2623,7 @@ class MainActivity : Activity() {
         }
     }
     override fun onBackPressed() {
+        if (downloadsSystemUiVisibility != null) restoreDownloadsSystemBars()
         if (historyPageOpen) {
             historyPageOpen = false
             setContentView(root)
