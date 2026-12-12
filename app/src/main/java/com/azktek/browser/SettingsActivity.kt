@@ -24,6 +24,10 @@ import android.widget.TextView
 import android.widget.Toast
 
 class SettingsActivity : Activity() {
+    companion object {
+        const val EXTRA_OPEN_RECENT_TABS_LAYOUT = "open_recent_tabs_layout"
+    }
+
     private val prefs by lazy { getSharedPreferences("azktek", MODE_PRIVATE) }
     private val backgroundColor = Color.rgb(9, 9, 10)
     private val cardColor = Color.rgb(27, 27, 30)
@@ -48,8 +52,13 @@ class SettingsActivity : Activity() {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
+        val openRecentTabsLayout = intent.getBooleanExtra(EXTRA_OPEN_RECENT_TABS_LAYOUT, false)
+        if (openRecentTabsLayout) selectedCategory = 1
         try {
             render()
+            if (openRecentTabsLayout) window.decorView.post {
+                if (!isFinishing) chooseRecentTabsLayout()
+            }
         } catch (error: Exception) {
             android.util.Log.e("AZKTEK-Settings", "Unable to render settings screen", error)
             showRecoveryScreen(error)

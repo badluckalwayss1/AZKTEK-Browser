@@ -1777,11 +1777,11 @@ class MainActivity : Activity() {
     private fun showMenu() {
         val entries = arrayOf(
             "◷   History", "☆   Bookmarks", "↓   Downloads",
-            "▣   Recent Tabs", "⚙   Settings", "＋   New tab",
-            if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode",
+            "▣   Recent Tabs", "▦   Recent Tabs Layout", "⚙   Settings",
+            "＋   New tab", if (!incognitoMode) "◉   Start Incognito mode" else "◉   Exit Incognito mode",
             "✦   Alice AI", "▧   Background Gallery"
         )
-        val sheetColor = Color.rgb(34, 34, 36)
+        val sheetColor = Color.rgb(9, 9, 10)
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), 0, dp(16), dp(12))
@@ -1802,11 +1802,14 @@ class MainActivity : Activity() {
                 1 -> showList("Bookmarks", bookmarks)
                 2 -> openDownloads()
                 3 -> showTabs()
-                4 -> showSettings()
-                5 -> newTab()
-                7 -> openAlice()
-                8 -> showBackgroundGallery()
-                6 -> {
+                4 -> startActivity(Intent(this, SettingsActivity::class.java).putExtra(
+                    SettingsActivity.EXTRA_OPEN_RECENT_TABS_LAYOUT, true
+                ))
+                5 -> showSettings()
+                6 -> newTab()
+                8 -> openAlice()
+                9 -> showBackgroundGallery()
+                7 -> {
                     if (!incognitoMode) {
                         CookieManager.getInstance().removeAllCookies(null)
                         CookieManager.getInstance().flush()
@@ -1851,7 +1854,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         val browserRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        (0..6).toList().chunked(4).forEach { group ->
+        (0..7).toList().chunked(4).forEach { group ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
@@ -1879,7 +1882,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.TOP
         }
-        (7..8).forEach { index ->
+        (8..9).forEach { index ->
             val icon = entries[index].takeWhile { !it.isWhitespace() }
             val title = entries[index].substringAfter("   ")
             specialRow.addView(menuEntryTile(icon, title) { activateEntry(index) },
@@ -1929,7 +1932,7 @@ class MainActivity : Activity() {
             textSize = 29f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(49, 49, 52), 22)
+            background = rounded(Color.rgb(27, 27, 30), 22)
         }, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
         })
