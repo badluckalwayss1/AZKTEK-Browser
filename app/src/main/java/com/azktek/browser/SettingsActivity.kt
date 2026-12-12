@@ -180,6 +180,11 @@ class SettingsActivity : Activity() {
         val engine = prefs.getString("engine", "google") ?: "google"
         addRow(basics, "Search engine", engineLabel(engine), "⌕") { chooseSearchEngine() }
         addDivider(basics)
+        val recentStyle = prefs.getString("recent_tabs_style", "stack") ?: "stack"
+        addRow(basics, "Recent tabs layout", if (recentStyle == "grid") "Grid view" else "Stack view", "▦") {
+            chooseRecentTabsLayout()
+        }
+        addDivider(basics)
         val position = prefs.getString("address_position", "bottom") ?: "bottom"
         addRow(basics, "Address bar", if (position == "top") "Top" else "Bottom", "↕") {
             chooseAddressPosition()
@@ -304,6 +309,22 @@ class SettingsActivity : Activity() {
                 prefs.edit().putString("engine", values[which]).apply()
                 dialog.dismiss()
                 render()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseRecentTabsLayout() {
+        val values = arrayOf("stack", "grid")
+        val labels = arrayOf("Stack view (current)", "Grid view (two columns)")
+        val selected = values.indexOf(prefs.getString("recent_tabs_style", "stack")).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Recent tabs layout")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                prefs.edit().putString("recent_tabs_style", values[which]).apply()
+                dialog.dismiss()
+                render()
+                Toast.makeText(this, if (which == 1) "Grid view selected" else "Stack view selected", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
             .show()
