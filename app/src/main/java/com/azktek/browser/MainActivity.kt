@@ -21,8 +21,8 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private val gold = Color.rgb(218, 183, 94)
-    private val bg = Color.rgb(12, 12, 13)
-    private val panel = Color.rgb(27, 27, 29)
+    private val bg = Color.rgb(42, 49, 61)
+    private val panel = Color.rgb(54, 63, 77)
     private lateinit var root: LinearLayout
     private lateinit var address: EditText
     private lateinit var web: WebView
@@ -81,7 +81,7 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(18))
-            background = rounded(Color.rgb(36, 36, 40), 26)
+            background = rounded(Color.rgb(59, 68, 82), 26)
             elevation = dp(18).toFloat()
         }
         card.addView(TextView(this).apply {
@@ -103,7 +103,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(11), dp(12), dp(11))
-                background = rounded(Color.rgb(47, 47, 52), 17)
+                background = rounded(Color.rgb(68, 78, 94), 17)
             }
             val icon = TextView(this).apply {
                 text = symbol
@@ -679,7 +679,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(8))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(38, 38, 40))
+                setColor(Color.rgb(58, 67, 82))
                 cornerRadii = floatArrayOf(dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), 0f, 0f, 0f, 0f)
             }
         }
@@ -751,7 +751,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(4), dp(4), dp(4))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(48, 48, 50))
+                setColor(Color.rgb(65, 75, 91))
                 cornerRadius = dp(32).toFloat()
                 setStroke(dp(1), Color.rgb(78, 78, 82))
             }
@@ -876,14 +876,14 @@ class MainActivity : Activity() {
         captureTabScreenshot()
         val tabScreen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(18, 18, 20))
+            setBackgroundColor(Color.rgb(35, 41, 51))
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(7), dp(10), dp(7))
-            setBackgroundColor(Color.rgb(27, 27, 29))
+            setBackgroundColor(Color.rgb(54, 63, 77))
         }
         header.addView(TextView(this).apply {
             text = if (activeWorkspace == "All Tabs") "${tabs.size} Tabs  ▾" else "$activeWorkspace  ▾"
@@ -932,7 +932,7 @@ class MainActivity : Activity() {
         tabs.forEachIndexed { index, url ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = rounded(Color.rgb(43, 43, 47), 19)
+                background = rounded(Color.rgb(57, 66, 80), 19)
                 clipToOutline = true
                 elevation = dp(5).toFloat()
                 setOnClickListener { selectTab(index) }
@@ -942,7 +942,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), 0, dp(5), 0)
-                setBackgroundColor(Color.rgb(43, 43, 47))
+                setBackgroundColor(Color.rgb(57, 66, 80))
             }
             val host = if (url.isBlank()) "AZKTEK Start Page" else
                 url.removePrefix("https://").removePrefix("http://").substringBefore("/").ifBlank { url }.take(38)
@@ -964,11 +964,11 @@ class MainActivity : Activity() {
             card.addView(titleBar)
 
             val preview = FrameLayout(this).apply {
-                setBackgroundColor(Color.rgb(19, 19, 21))
+                setBackgroundColor(Color.rgb(33, 39, 49))
             }
             val previewImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(Color.rgb(19, 19, 21))
+                setBackgroundColor(Color.rgb(33, 39, 49))
                 setImageBitmap(tabPreviews.getOrNull(index))
                 contentDescription = "Live page screenshot for $host"
             }
@@ -1004,7 +1004,7 @@ class MainActivity : Activity() {
 
         val shortcuts = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            setBackgroundColor(Color.rgb(18, 18, 20))
+            setBackgroundColor(Color.rgb(35, 41, 51))
         }
         val shortcutRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1016,7 +1016,7 @@ class MainActivity : Activity() {
                 text = "☆  " + saved.removePrefix("https://").removePrefix("http://").take(18)
                 textSize = 12f
                 setTextColor(Color.WHITE)
-                background = rounded(Color.rgb(43, 43, 47), 24)
+                background = rounded(Color.rgb(57, 66, 80), 24)
                 setPadding(dp(13), dp(9), dp(13), dp(9))
                 setOnClickListener { navigate(saved); setContentView(root) }
             }
@@ -1031,7 +1031,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(4), dp(5), dp(4))
-            setBackgroundColor(Color.rgb(39, 39, 41))
+            setBackgroundColor(Color.rgb(55, 64, 78))
         }
         fun recentNavIcon(glyph: String, label: String, action: () -> Unit) =
             TextView(this).apply {
@@ -1150,12 +1150,12 @@ class MainActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(33, 33, 35))
+            setBackgroundColor(Color.rgb(50, 59, 73))
             setPadding(0, dp(8), 0, dp(8))
         }
         entries.forEach { (glyph, label, action) ->
             if (action == -1) {
-                content.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 65, 68)) },
+                content.addView(View(this).apply { setBackgroundColor(Color.rgb(82, 93, 109)) },
                     LinearLayout.LayoutParams(-1, dp(1)).apply {
                         topMargin = dp(5); bottomMargin = dp(5)
                     })
@@ -1191,14 +1191,14 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(content)
-            background = rounded(Color.rgb(33, 33, 35), 18)
+            background = rounded(Color.rgb(50, 59, 73), 18)
             clipToOutline = true
         }
         contextPopup = PopupWindow(scroll, resources.displayMetrics.widthPixels - dp(56),
             minOf(dp(entries.count { it.third != -1 } * 56 + 26), (resources.displayMetrics.heightPixels * 0.78f).toInt()), true).apply {
             elevation = dp(12).toFloat()
             isOutsideTouchable = true
-            setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
+            setBackgroundDrawable(rounded(Color.rgb(50, 59, 73), 18))
             showAtLocation(root, Gravity.CENTER, 0, 0)
         }
     }
@@ -1291,10 +1291,10 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancel", null)
             .create()
         dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
+            dialog.window?.setBackgroundDrawable(rounded(Color.rgb(50, 59, 73), 18))
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(gold)
             dialog.listView?.let { list ->
-                list.setBackgroundColor(Color.rgb(33, 33, 35))
+                list.setBackgroundColor(Color.rgb(50, 59, 73))
                 for (i in 0 until list.childCount) {
                     (list.getChildAt(i) as? TextView)?.setTextColor(Color.WHITE)
                 }
@@ -1402,7 +1402,7 @@ class MainActivity : Activity() {
             "aurora" -> intArrayOf(Color.rgb(9, 35, 67), Color.rgb(31, 116, 121), Color.rgb(116, 66, 151))
             "full_glow" -> intArrayOf(Color.rgb(8, 6, 20), Color.rgb(83, 25, 133), Color.rgb(25, 24, 94), Color.rgb(8, 6, 20))
             "midnight" -> intArrayOf(Color.rgb(3, 5, 12), Color.rgb(27, 32, 48), Color.rgb(8, 10, 18))
-            else -> intArrayOf(Color.rgb(12, 12, 13), Color.rgb(25, 18, 32))
+            else -> intArrayOf(Color.rgb(42, 49, 61), Color.rgb(25, 18, 32))
         }
         return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
             gradientType = GradientDrawable.LINEAR_GRADIENT
@@ -1424,13 +1424,13 @@ class MainActivity : Activity() {
     private fun showBackgroundGallery() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(29, 29, 31))
+            setBackgroundColor(Color.rgb(43, 51, 64))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            setBackgroundColor(Color.rgb(12, 12, 13))
+            setBackgroundColor(Color.rgb(42, 49, 61))
         }
         header.addView(button("‹") { setContentView(root); showHome() })
         header.addView(TextView(this).apply {
@@ -1467,7 +1467,7 @@ class MainActivity : Activity() {
             textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(39, 39, 42), 14)
+            background = rounded(Color.rgb(55, 64, 78), 14)
             setPadding(dp(12), dp(18), dp(12), dp(18))
             setOnClickListener {
                 val ids = listOf("yandex_canyon", "miui_blush", "soft_cream", "pure_white", "ocean", "aurora", "full_glow", "midnight")
@@ -1566,8 +1566,8 @@ class MainActivity : Activity() {
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = Color.rgb(12, 12, 13)
-        window.navigationBarColor = Color.rgb(12, 12, 13)
+        window.statusBarColor = Color.rgb(42, 49, 61)
+        window.navigationBarColor = Color.rgb(42, 49, 61)
     }
 
     private fun showWallpaperPreview(id: String, title: String) {
@@ -1620,7 +1620,7 @@ class MainActivity : Activity() {
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(8))
-            background = rounded(Color.rgb(33, 33, 35), 18)
+            background = rounded(Color.rgb(50, 59, 73), 18)
         }
         panelView.addView(TextView(this).apply {
             text = "AZKTEK Browser"
@@ -1673,14 +1673,14 @@ class MainActivity : Activity() {
         }
         val scroll = ScrollView(this).apply {
             addView(panelView)
-            background = rounded(Color.rgb(33, 33, 35), 18)
+            background = rounded(Color.rgb(50, 59, 73), 18)
             clipToOutline = true
         }
         menuPopup = PopupWindow(scroll, resources.displayMetrics.widthPixels - dp(40),
             minOf(dp(8 + 64 + entries.size * 54), (resources.displayMetrics.heightPixels * 0.82f).toInt()), true).apply {
             elevation = dp(12).toFloat()
             isOutsideTouchable = true
-            setBackgroundDrawable(rounded(Color.rgb(33, 33, 35), 18))
+            setBackgroundDrawable(rounded(Color.rgb(50, 59, 73), 18))
             showAtLocation(root, Gravity.CENTER, 0, 0)
         }
     }
@@ -1691,13 +1691,13 @@ class MainActivity : Activity() {
         historyPageOpen = true
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(17, 17, 18))
+            setBackgroundColor(Color.rgb(31, 37, 47))
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(5), dp(12), dp(5))
-            setBackgroundColor(Color.rgb(39, 39, 41))
+            setBackgroundColor(Color.rgb(55, 64, 78))
         }
         header.addView(button("‹") { historyPageOpen = false; setContentView(root) })
         val heading = TextView(this).apply {
@@ -1710,7 +1710,7 @@ class MainActivity : Activity() {
                 hint = "Search history"; setHintTextColor(Color.LTGRAY)
                 setTextColor(Color.WHITE); textSize = 15f
                 setSingleLine(true); setPadding(dp(12), 0, dp(12), 0)
-                background = rounded(Color.rgb(48,48,50), 24)
+                background = rounded(Color.rgb(65,75,91), 24)
             }
             AlertDialog.Builder(this).setTitle("Search history").setView(field)
                 .setPositiveButton("Search") { _, _ -> renderHistoryRows(page, field.text.toString()) }
@@ -1750,7 +1750,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(4), dp(3), dp(4), dp(3))
-            setBackgroundColor(Color.rgb(39, 39, 41))
+            setBackgroundColor(Color.rgb(55, 64, 78))
         }
         fun historyNavIcon(kind: Int, label: String, selected: Boolean = false, action: () -> Unit): View {
             return object : View(this@MainActivity) {
@@ -1856,7 +1856,7 @@ class MainActivity : Activity() {
                 text = host.firstOrNull()?.uppercase() ?: "•"
                 textSize = 17f; typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-                background = rounded(Color.rgb(55,55,58), 28)
+                background = rounded(Color.rgb(72,83,100), 28)
             }
             row.addView(favicon, LinearLayout.LayoutParams(dp(42), dp(42)))
             val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(6), 0) }
@@ -1887,12 +1887,12 @@ class MainActivity : Activity() {
     private fun openDownloads() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(18, 18, 18))
+            setBackgroundColor(Color.rgb(35, 42, 53))
         }
         val tabsBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(18, 18, 18))
+            setBackgroundColor(Color.rgb(35, 42, 53))
         }
         fun tabIcon(glyph: String, selected: Boolean, action: () -> Unit) {
             val cell = LinearLayout(this).apply {
@@ -1916,7 +1916,7 @@ class MainActivity : Activity() {
         tabIcon("↓", true) { openDownloads() }
         tabIcon("×", false) { setContentView(root); applySystemBarInsets(root) }
         page.addView(tabsBar)
-        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
+        page.addView(View(this).apply { setBackgroundColor(Color.rgb(72, 83, 100)) },
             LinearLayout.LayoutParams(-1, dp(1)))
         page.addView(TextView(this).apply {
             text = "Downloads"
@@ -1957,7 +1957,7 @@ class MainActivity : Activity() {
             setTextColor(Color.LTGRAY)
             setPadding(dp(24), dp(18), dp(20), dp(18))
         })
-        page.addView(View(this).apply { setBackgroundColor(Color.rgb(55, 55, 55)) },
+        page.addView(View(this).apply { setBackgroundColor(Color.rgb(72, 83, 100)) },
             LinearLayout.LayoutParams(-1, dp(1)))
         if (downloadedRows.isEmpty()) {
             val empty = FrameLayout(this)
@@ -2000,7 +2000,7 @@ class MainActivity : Activity() {
                     setTextColor(Color.LTGRAY)
                 })
                 list.addView(row, LinearLayout.LayoutParams(-1, dp(68)))
-                list.addView(View(this).apply { setBackgroundColor(Color.rgb(45, 45, 45)) },
+                list.addView(View(this).apply { setBackgroundColor(Color.rgb(58, 68, 83)) },
                     LinearLayout.LayoutParams(-1, dp(1)))
             }
             page.addView(ScrollView(this).apply { addView(list) },
@@ -2008,8 +2008,8 @@ class MainActivity : Activity() {
         }
         setContentView(page)
         applySystemBarInsets(page)
-        window.statusBarColor = Color.rgb(18, 18, 18)
-        window.navigationBarColor = Color.rgb(18, 18, 18)
+        window.statusBarColor = Color.rgb(35, 42, 53)
+        window.navigationBarColor = Color.rgb(35, 42, 53)
     }
     private fun showSettings() {
         startActivity(Intent(this, SettingsActivity::class.java))
