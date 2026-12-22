@@ -19,8 +19,8 @@ import android.widget.Toast
 
 class SettingsActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("azktek", MODE_PRIVATE) }
-    private val backgroundColor = Color.rgb(39, 39, 39)
-    private val cardColor = Color.rgb(56, 56, 56)
+    private val backgroundColor = Color.rgb(42, 49, 61)
+    private val cardColor = Color.rgb(58, 67, 82)
     private val textColor = Color.rgb(238, 238, 238)
     private val mutedColor = Color.rgb(190, 190, 190)
     private lateinit var content: LinearLayout
@@ -246,7 +246,7 @@ class SettingsActivity : Activity() {
 
     private fun addDivider(parent: LinearLayout) {
         parent.addView(View(this).apply {
-            setBackgroundColor(Color.rgb(72, 72, 72))
+            setBackgroundColor(Color.rgb(72, 83, 100))
         }, LinearLayout.LayoutParams(-1, dp(1)))
     }
 
